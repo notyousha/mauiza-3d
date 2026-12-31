@@ -1,0 +1,19 @@
+name: people
+on: { workflow_dispatch: { inputs: { seeds: { default: '[1]' } } } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { seed: "${{ fromJSON(inputs.seeds) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: c
+        with: { path: ~/blender, key: blender-4.5.3 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+      - run: |
+          git clone -q --depth 1 -b v2.0.18 https://github.com/makehumancommunity/mpfb2 /tmp/m && cd /tmp/m/src/mpfb && zip -qr /tmp/mpfb.zip . && ~/blender/blender --command extension install-file -r user_default -e /tmp/mpfb.zip | tail -3
+          cd "$GITHUB_WORKSPACE" && time ~/blender/blender -b --python-exit-code 1 -P people.py -- ${{ matrix.seed }} | grep -vE '^Fra:' | tail -40; ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: "man-${{ matrix.seed }}", path: out, retention-days: 10 }
