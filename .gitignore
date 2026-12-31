@@ -1,0 +1,5 @@
+out/
+*.mp4
+*.wav
+*.woff2
+__pycache__/
