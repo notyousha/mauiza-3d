@@ -30,6 +30,10 @@ bi = [i for i, n in names.items() if n == 'body']
 import bmesh
 bm = bmesh.new(); bm.from_mesh(d); L = bm.verts.layers.deform.active
 if bi and L: bmesh.ops.delete(bm, geom=[v for v in bm.verts if bi[0] not in v[L]], context='VERTS')
+TG = {i for i, n in names.items() if n.startswith(('pelvis', 'spine', 'thigh', 'clavicle', 'breast'))}; BG = {i for i, n in names.items() if n.startswith(('pelvis', 'spine', 'thigh', 'clavicle', 'breast', 'upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb', 'neck', 'head', 'calf', 'foot', 'ball'))}
+tl = bm.verts.layers.float.new('torso')
+for v in bm.verts:
+    g = {i: x for i, x in v[L].items() if i in BG} if L else {}; v[tl] = 1.0 if g and max(g, key=g.get) in TG else 0.0
 bm.transform(W); body.matrix_world = Matrix(); zz = min(v.co.z for v in bm.verts); WR = [((W @ p) - Vector((0, 0, zz)), q) for p, q in WR]; [setattr(v.co, 'z', v.co.z - zz) for v in bm.verts]; bm.to_mesh(d); bm.free(); body.vertex_groups.clear()
 for o in (b, rig): bpy.data.objects.remove(o)
 top = max(v.co.z for v in d.vertices); print('height', round(top, 3), len(d.vertices)); U = top / 1.75
@@ -130,6 +134,7 @@ for q in range(110):
 e = bpy.data.meshes.new('fringe'); e.from_pydata(bv, [], bf); o = bpy.data.objects.new('fringe', e); C.objects.link(o); parts.append(o)
 for o in (lo, up, inn): bpy.data.objects.remove(o)
 body.modifiers.clear()
+bm = bmesh.new(); bm.from_mesh(d); tl = bm.verts.layers.float['torso']; bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v[tl] > .5 and v.co.z < 1.40 * U for v in f.verts)], context='FACES'); print('faces left', len(bm.faces)); bm.to_mesh(d); bm.free()   # the trunk is under cloth: without it no skin can show through
 def joined(name, ratio):
     dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); mats = [skin, hair, towel]
     for o in parts:
