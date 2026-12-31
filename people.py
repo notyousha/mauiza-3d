@@ -42,7 +42,14 @@ sk = [(.42, .25, .16), (.33, .19, .115), (.13, .07, .045), (.48, .31, .21)][seed
 d.materials.clear(); d.materials.append(skin); d.materials.append(hair)
 hx = [v.co for v in d.vertices if v.co.z > top - .10 * U]; hy = sum(v.y for v in hx) / len(hx)
 for p in d.polygons:
-    c = p.center; p.use_smooth = True; p.material_index = 1 if c.z > top - .205 * U and abs(c.x) < .095 * U and (c.y > hy + .012 or c.z > top - .055 * U) and (c.y - hy) * .9 + (c.z - top + .15 * U) > .0 and not (abs(c.x) > .068 * U and c.z < top - .10 * U) else 0
+    p.use_smooth = True; p.material_index = 0
+def hairy(c):                                            # above 0 inside the hair, below 0 on the skin; it fades over 1.5 cm
+    x = abs(c.x); return min(c.z - top + .205 * U, .095 * U - x, max(c.y - hy - .012, c.z - top + .055 * U), (c.y - hy) * .9 + c.z - top + .15 * U, max(.068 * U - x, c.z - top + .10 * U))
+q = d.attributes.new('hair', 'FLOAT', 'POINT'); q.data.foreach_set('value', [max(0, min(1, .5 + hairy(v.co) / .015)) for v in d.vertices])
+nt = skin.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); at_ = nt.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'hair'; mx = nt.nodes.new('ShaderNodeMixRGB'); b0 = bs.inputs['Base Color']
+if b0.links: nt.links.new(b0.links[0].from_socket, mx.inputs[1])
+else: mx.inputs[1].default_value = b0.default_value
+mx.inputs[2].default_value = (*(tuple(.05 + .25 * c for c in sk) if seed % 3 else (.02, .017, .015)), 1); nt.links.new(at_.outputs['Fac'], mx.inputs[0]); nt.links.new(mx.outputs[0], b0)
 sh = [v.co for v in d.vertices if 1.36 * U < v.co.z < 1.44 * U and abs(v.co.x) < .3]; nk = [v.co for v in d.vertices if 1.47 * U < v.co.z < 1.51 * U and abs(v.co.x) < .1]; ny = sum(v.y for v in nk) / max(1, len(nk)); print('neck y', ny)
 body.modifiers.new('c', 'COLLISION'); body.collision.thickness_outer = .006; body.collision.cloth_friction = 25
 def sheet(name, rows, cols, fn, pin, closed=False):
@@ -76,7 +83,7 @@ def izar(u, v):
     q += .016 + w * (.012 + .016 * math.sin(9 * a + f[0]) + .012 * math.sin(15 * a + f[1] + v) + .02 * max(0, math.sin(5 * a + f[4])) ** 2); return (ic.x + q * math.cos(a), ic.y + q * math.sin(a), z * U)
 sc = Vector((0, ny + .015)); RZ = [1.36, 1.28, 1.2, 1.12, 1.04, .95, .86, .78]; RR = []
 for z in RZ:
-    R = outline([(p.x, p.y) for p in PN if abs(p.z - z * U) < (.17 if z > 1.3 else .10) and abs(p.x) < .40], sc); RR.append([max(x, y * .985) for x, y in zip(R, RR[-1])] if RR else R)
+    R = outline([(p.x, p.y) for p in PN if (abs(p.z - z * U) < (.17 if z > 1.3 else .10) if p.y < sc.y - .10 else abs(p.z - z * U) < .045) and abs(p.x) < .40], sc); RR.append([max(x, y * .985) for x, y in zip(R, RR[-1])] if RR else R)
 def rida(u, v):                                          # round the back, over both shoulders and upper arms, open in front for the hands
     a = math.radians(-80 + 340 * u); fold = .017 * math.sin(9 * a + f[2] + 2.2 * v) + .011 * math.sin(16 * a + f[3] + 4 * v); e = Vector((math.cos(a), math.sin(a)))
     if v < .3:
@@ -100,10 +107,10 @@ for o in (lo, up): o.modifiers['cloth'].point_cache.frame_end = 40
 for q in range(1, 41): S.frame_set(q)
 dg = bpy.context.evaluated_depsgraph_get(); parts = [body]
 for o in (lo, up, inn):
-    e = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); n = bpy.data.objects.new(o.name + '-done', e); C.objects.link(n); w = n.modifiers.new('s', 'SMOOTH'); w.iterations = 2; w = n.modifiers.new('t', 'SOLIDIFY'); w.thickness = .006; w.offset = 1; w = n.modifiers.new('u', 'SUBSURF'); w.levels = w.render_levels = 1; parts.append(n)
+    e = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); n = bpy.data.objects.new(o.name + '-done', e); C.objects.link(n); w = n.modifiers.new('s', 'SMOOTH'); w.iterations = 5; w = n.modifiers.new('t', 'SOLIDIFY'); w.thickness = .006; w.offset = 1; w = n.modifiers.new('u', 'SUBSURF'); w.levels = w.render_levels = 1; parts.append(n)
 vs, fs = [], []
 for o in parts[1:]: k = len(vs); vs += [v.co.copy() for v in o.data.vertices]; fs += [tuple(k + q for q in p.vertices) for p in o.data.polygons]
-B = BVHTree.FromPolygons(vs, fs); rows, cols = 60, 34; V, F = [], []; side = r.choice((1, -1)); wd = r.uniform(.17, .24); ln = r.uniform(.42, .58)
+B = BVHTree.FromPolygons(vs, fs); rows, cols = 60, 34; V, F = [], []; side = 1; wd = r.uniform(.115, .145); ln = r.uniform(.42, .58)
 def shoulder(x): h = B.ray_cast(Vector((x, sc.y + .01, 2)), Vector((0, 0, -1)), 1.2)[0]; return h.z if h else 1.4 * U
 for k in range(rows):
     t = k / (rows - 1); last = .07 * U
@@ -117,7 +124,9 @@ F = [(k * cols + q, k * cols + q + 1, (k + 1) * cols + q + 1, (k + 1) * cols + q
 w = o.modifiers.new('s', 'SMOOTH'); w.iterations = 5; w = o.modifiers.new('t', 'SOLIDIFY'); w.thickness = .005; w.offset = 1; w = o.modifiers.new('u', 'SUBSURF'); w.levels = w.render_levels = 1; parts.append(o)
 bv, bf = [], []; E = [Vector(q) for q in V[-cols:]]
 for q in range(110):
-    t = q / 109 * (cols - 1); k = min(cols - 2, int(t)); p = E[k].lerp(E[k + 1], t - k); L = r.uniform(.028, .042); dx = r.uniform(-.006, .006); k = len(bv); bv += [(p.x - .0011, p.y + .003, p.z + .004), (p.x + .0011, p.y + .003, p.z + .004), (p.x + dx + .0008, p.y + .004, p.z - L), (p.x + dx - .0008, p.y + .004, p.z - L)]; bf.append((k, k + 1, k + 2, k + 3))
+    t = q / 109 * (cols - 1); k = min(cols - 2, int(t))
+    if (E[k] - E[k + 1]).length > .02: continue
+    p = E[k].lerp(E[k + 1], t - k); L = r.uniform(.028, .042); dx = r.uniform(-.006, .006); k = len(bv); bv += [(p.x - .0011, p.y + .003, p.z + .004), (p.x + .0011, p.y + .003, p.z + .004), (p.x + dx + .0008, p.y + .004, p.z - L), (p.x + dx - .0008, p.y + .004, p.z - L)]; bf.append((k, k + 1, k + 2, k + 3))
 e = bpy.data.meshes.new('fringe'); e.from_pydata(bv, [], bf); o = bpy.data.objects.new('fringe', e); C.objects.link(o); parts.append(o)
 for o in (lo, up, inn): bpy.data.objects.remove(o)
 body.modifiers.clear()

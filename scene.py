@@ -131,16 +131,19 @@ def crowd():
     for p in sorted(glob.glob(os.path.join(HERE, 'men', 'man*.blend'))):
         with bpy.data.libraries.load(p) as (a, b): b.meshes = list(a.meshes)
         for e in b.meshes: (hi if e.name.endswith('-hi') else lo).append(e)
-    n = 0; cam = Vector((.15, -27.0, 0)); rad = 14.6
+    n = 0; cam = Vector((2.2, -20.0, 0)) if SHOT == 'dua' else Vector((.15, -27.0, 0)); hero = Vector((3, -19, 0))
+    if SHOT == 'dua': o = bpy.data.objects.new('hero', hi[0]); o.location = hero; o.rotation_euler.z = math.radians(14); C.objects.link(o); rad = 14.6
     while rad < 60:
         k = int(6.2832 * rad / .74); off = random.random()
         for i in range(k):
             a = 6.2832 * (i + off) / k; p = Vector((rad * math.cos(a), rad * math.sin(a), 0))
             if ((p.xy - Vector((W/2 + 2.6, 0))).length < 9.5 or (p.xy - Vector((1.8, -17))).length < 1.8): continue
             if SHOT != 'top' and (p.y > 6 or abs(p.x) > 34 or p.y < -46 or (p - cam).length < .9 or p.y < -26.6 and abs(p.x) < 6): continue
+            if SHOT == 'eye' and (p - cam).length < 2.2 and abs(p.x - cam.x) < .55: continue
+            if SHOT == 'dua' and ((p - hero).length < 1.1 or (p - cam).length < 1.5 or p.y < -20.5): continue
             if random.random() < .015: continue
             near = SHOT != 'top' and (p - cam).length < 11; e = random.choice(hi if near else lo); s = random.gauss(1.0, .03)
-            o = bpy.data.objects.new('m', e); o.scale = (s * random.uniform(.95, 1.06) * random.choice((1, 1, -1)), s * random.uniform(.96, 1.06), s); o.location = p + Vector((random.uniform(-.05, .05), random.uniform(-.07, .07), 0)); o.rotation_euler = (random.uniform(-.02, .04), random.uniform(-.015, .015), a + math.pi / 2 + random.uniform(-.09, .09)); C.objects.link(o); n += 1
+            o = bpy.data.objects.new('m', e); o.scale = (s * random.uniform(.95, 1.06) , s * random.uniform(.96, 1.06), s); o.location = p + Vector((random.uniform(-.05, .05), random.uniform(-.07, .07), 0)); o.rotation_euler = (random.uniform(-.02, .04), random.uniform(-.015, .015), a + math.pi / 2 + random.uniform(-.09, .09)); C.objects.link(o); n += 1
         rad += 1.22
     print('people', n)
 
@@ -161,8 +164,11 @@ def key(o, f, loc, rot=None, look=None):
 def camera():
     d = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', d); C.objects.link(c); S.camera = c; d.sensor_fit = 'VERTICAL'; d.sensor_height = 36; d.dof.use_dof = True
     if SHOT == 'top': d.lens = 30; d.dof.use_dof = False; key(c, 0, (6, -58, 47), look=(0, 0, 4)); key(c, 90, (1, -44, 19), look=(0, 0, 6))
+    elif SHOT == 'dua':                                  # beside one man: his hands sharp, the Kaaba soft behind
+        d.lens = 28; d.dof.aperture_fstop = 1.6; d.dof.focus_distance = 1.5
+        for f, x, y, z, b, e in ((0, -.85, -1.0, 1.42, 13, 9), (1, -1.05, -.65, 1.40, 22, 9), (2, -1.0, -1.25, 1.3, 10, 12)): key(c, f, (3 + x, -19 + y, z), look=(3 + x + math.sin(math.radians(b)), -19 + y + math.cos(math.radians(b)), z + math.tan(math.radians(e))))
     else:
-        d.lens = 32; d.dof.aperture_fstop = .9; key(c, 0, (.15, -27.2, 1.66), look=(-.1, -5, 5.0)); key(c, 90, (.12, -26.8, 1.68), look=(-.1, -5, 5.3)); d.dof.focus_distance = 1.7; d.dof.keyframe_insert('focus_distance', frame=0); d.dof.focus_distance = 21; d.dof.keyframe_insert('focus_distance', frame=45)
+        d.lens = 32; d.dof.aperture_fstop = .9; key(c, 0, (.15, -27.2, 1.86), look=(-.1, -5, 5.0)); key(c, 90, (.12, -26.8, 1.88), look=(-.1, -5, 5.3)); d.dof.focus_distance = 1.7; d.dof.keyframe_insert('focus_distance', frame=0); d.dof.focus_distance = 21; d.dof.keyframe_insert('focus_distance', frame=45)
 
 mesh('floor', [(-130, -130, 0), (130, -130, 0), (130, 130, 0), (-130, 130, 0)], [(0, 1, 2, 3)], 'marble')
 kaaba(); arcades(); crowd(); lights(); camera()
