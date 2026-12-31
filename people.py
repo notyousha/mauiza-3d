@@ -49,17 +49,43 @@ def sheet(name, rows, cols, fn, pin, closed=False):
     V = [fn(i / (cols if closed else cols - 1), k / (rows - 1)) for k in range(rows) for i in range(cols)]; n = cols if closed else cols - 1
     F = [(k * cols + i, k * cols + (i + 1) % cols, (k + 1) * cols + (i + 1) % cols, (k + 1) * cols + i) for k in range(rows - 1) for i in range(n)]
     e = bpy.data.meshes.new(name); e.from_pydata(V, [], F); e.materials.append(towel); e.polygons.foreach_set('use_smooth', [True] * len(F)); o = bpy.data.objects.new(name, e); C.objects.link(o); g = o.vertex_groups.new(name='pin'); g.add([k * cols + i for k in range(rows) for i in range(cols) if pin(i / cols, k / (rows - 1))], 1, 'REPLACE')
-    c = o.modifiers.new('cloth', 'CLOTH'); s = c.settings; s.quality = 9; s.mass = .32; s.tension_stiffness = 18; s.compression_stiffness = 18; s.shear_stiffness = 6; s.bending_stiffness = .35; s.air_damping = 2; s.vertex_group_mass = 'pin'; c.collision_settings.distance_min = .006; c.collision_settings.use_self_collision = True; c.collision_settings.self_distance_min = .004; c.collision_settings.collision_quality = 4; return o
-f = [r.uniform(0, 6.28) for _ in range(6)]
-def izar(u, v):                                          # the lower sheet, tied at the waist
-    a = 6.2832 * u; z = (1.08 - .93 * v) * U; g = 1 + min(1, v * 2.5) * (.05 * math.sin(9 * a + f[0]) + .035 * math.sin(14 * a + f[1])); rx, ry = (.178 + .045 * min(1, v * 4)) * U, (.135 + .05 * min(1, v * 4)) * U; return (rx * g * math.cos(a), ny - .01 + ry * g * math.sin(a), z)
-def rida(u, v):                                          # the upper sheet, round the back and over both shoulders
-    a = math.radians(-38 + 256 * u); s = min(1, v / .26); k = 1 + .035 * math.sin(11 * a + f[2]) * s + .02 * math.sin(19 * a + f[3]) * s
-    rx, ry = (.075 + .235 * s ** .8) * U, (.07 + .15 * s ** .8) * U; z = (1.515 - .06 * s ** 2 - .72 * max(0, (v - .26) / .74)) * U; return (rx * k * math.cos(a), ny + .012 + ry * k * math.sin(a), z)
-lo = sheet('izar', 90, 170, izar, lambda u, v: v < .035, True); up = sheet('rida', 100, 170, rida, lambda u, v: v < .012)
-S.frame_start, S.frame_end = 1, 70
-for o in (lo, up): o.modifiers['cloth'].point_cache.frame_end = 70
-for q in range(1, 71): S.frame_set(q)
+    c = o.modifiers.new('cloth', 'CLOTH'); s = c.settings; s.quality = 5; s.mass = .32; s.tension_stiffness = 18; s.compression_stiffness = 18; s.shear_stiffness = 6; s.bending_stiffness = .35; s.air_damping = 2; s.vertex_group_mass = 'pin'; c.collision_settings.distance_min = .006; c.collision_settings.use_self_collision = False; c.collision_settings.self_distance_min = .004; c.collision_settings.collision_quality = 3; return o
+f = [r.uniform(0, 6.28) for _ in range(8)]
+from mathutils.geometry import convex_hull_2d
+from mathutils.bvhtree import BVHTree
+P3 = [v.co.copy() for v in d.vertices]; T = BVHTree.FromPolygons(P3, [tuple(p.vertices) for p in d.polygons])
+def outline(pts, c):                                     # how far the body reaches from the middle, in every direction
+    h = [pts[k] for k in convex_hull_2d(pts)]; R = []
+    for q in range(180):
+        e = Vector((math.cos(q * .0349066), math.sin(q * .0349066))); best = .02
+        for a, b in zip(h, h[1:] + h[:1]):
+            a, b = Vector(a) - c, Vector(b) - c; g = b - a; k = e.x * g.y - e.y * g.x
+            if abs(k) > 1e-9:
+                t = (a.x * g.y - a.y * g.x) / k; w = (a.x * e.y - a.y * e.x) / k
+                if t > 0 and -1e-6 <= w <= 1 + 1e-6: best = max(best, t)
+        R.append(best)
+    return R
+def at(R, a): q = (a / .0349066) % 180; k = int(q); return R[k % 180] + (R[(k + 1) % 180] - R[k % 180]) * (q - k)
+hip = [p for p in P3 if .80 * U < p.z < 1.0 * U and abs(p.x) < .24]; ic = Vector((0, sum(p.y for p in hip) / len(hip)))
+IZ = [1.06, .98, .9, .8, .65, .5, .35, .22, .12]; IR = []
+for z in IZ:                                             # never narrower than the body above it: the sheet hangs from the hips to the ankles
+    R = outline([(p.x, p.y) for p in P3 if abs(p.z - z * U) < .035 and abs(p.x) < .30 and (z < .75 or p.y > ic.y - .24)], ic); IR.append([max(x, y * .97) for x, y in zip(R, IR[-1])] if IR else R)
+def izar(u, v):
+    a = 6.2832 * u; z = 1.06 - .94 * v; k = next(q for q in range(len(IZ) - 1) if z >= IZ[q + 1] - 1e-6); t = (IZ[k] - z) / (IZ[k] - IZ[k + 1]); q = at(IR[k], a) * (1 - t) + at(IR[k + 1], a) * t; w = min(1, v * 2.2)
+    q += .016 + w * (.012 + .016 * math.sin(9 * a + f[0]) + .012 * math.sin(15 * a + f[1] + v) + .02 * max(0, math.sin(5 * a + f[4])) ** 2); return (ic.x + q * math.cos(a), ic.y + q * math.sin(a), z * U)
+sc = Vector((0, ny + .015)); RZ = [1.36, 1.28, 1.2, 1.12, 1.04, .95, .86, .78]; RR = []
+for z in RZ:
+    R = outline([(p.x, p.y) for p in P3 if abs(p.z - z * U) < .04 and p.y > sc.y - .20 and abs(p.x) < .36], sc); RR.append([max(x, y * .985) for x, y in zip(R, RR[-1])] if RR else R)
+def rida(u, v):                                          # round the back, over both shoulders and upper arms, open in front for the hands
+    a = math.radians(-62 + 304 * u); fold = .010 * math.sin(10 * a + f[2]) + .008 * math.sin(17 * a + f[3] + 3 * v); e = Vector((math.cos(a), math.sin(a)))
+    if v < .3:
+        s = v / .3; q = .068 * U + (at(RR[0], a) + .014 - .068 * U) * s; p = sc + e * (q + fold * s); hit = T.ray_cast(Vector((p.x, p.y, 1.60 * U)), Vector((0, 0, -1)), .5)[0]; z = (1.50 - .14 * s * s) * U
+        return (p.x, p.y, max(z, min(hit.z + .014, 1.51 * U)) if hit else z)
+    z = 1.36 - .60 * (v - .3) / .7; k = next(q for q in range(len(RZ) - 1) if z >= RZ[q + 1] - 1e-6 or q == len(RZ) - 2); t = min(1, (RZ[k] - z) / (RZ[k] - RZ[k + 1])); q = at(RR[k], a) * (1 - t) + at(RR[k + 1], a) * t + .016 + fold * (1 + (v - .3) * 1.6); p = sc + e * q; return (p.x, p.y, (z + .03 * math.sin(a * 2 + f[5])) * U)
+lo = sheet('izar', 64, 150, izar, lambda u, v: v < .05, True); up = sheet('rida', 64, 130, rida, lambda u, v: v < .02)
+S.frame_start, S.frame_end = 1, 34
+for o in (lo, up): o.modifiers['cloth'].point_cache.frame_end = 34
+for q in range(1, 35): S.frame_set(q)
 dg = bpy.context.evaluated_depsgraph_get(); parts = [body]
 for o in (lo, up):
     e = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); n = bpy.data.objects.new(o.name + '-done', e); C.objects.link(n); w = n.modifiers.new('s', 'SMOOTH'); w.iterations = 2; w = n.modifiers.new('t', 'SOLIDIFY'); w.thickness = .006; w.offset = 1; w = n.modifiers.new('u', 'SUBSURF'); w.levels = w.render_levels = 1; parts.append(n)
@@ -74,12 +100,12 @@ def joined(name, ratio):
     if ratio < 1:
         t = bpy.data.objects.new('t', e); C.objects.link(t); w = t.modifiers.new('d', 'DECIMATE'); w.ratio = ratio; bpy.context.view_layer.update(); e2 = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); e2.name = name; e = e2
     print(name, len(e.polygons)); return e
-hi, lod = joined(f'man{seed}-hi', 1), joined(f'man{seed}-lo', .035); hi.use_fake_user = lod.use_fake_user = True
+hi, lod = joined(f'man{seed}-hi', 1), joined(f'man{seed}-lo', .06); hi.use_fake_user = lod.use_fake_user = True
 bpy.data.libraries.write(f'{HERE}/out/man{seed}.blend', {hi, lod}, fake_user=True, compress=True)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for x, a, e in ((-.95, 0, hi), (0, math.pi, hi), (.95, 2.2, hi), (1.75, 0, lod)): o = bpy.data.objects.new('v', e); o.location.x = x; o.rotation_euler.z = a; C.objects.link(o)
 def area(p, e, s):
     l = bpy.data.lights.new('a', 'AREA'); l.energy = e; l.size = s; o = bpy.data.objects.new('a', l); o.location = p; o.rotation_euler = (Vector((0, 0, 1)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
-area((-4, -3, 4), 260, 1.2); area((4, 2, 3), 160, 1); c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); C.objects.link(c); S.camera = c; c.location = (.4, -5.6, 1.3); c.rotation_euler = (math.radians(86.5), 0, 0); c.data.lens = 50
+area((-4, -4, 4), 420, 1.5); area((4, -3, 3), 220, 1.5); c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); C.objects.link(c); S.camera = c; c.location = (.4, -5.6, 1.3); c.rotation_euler = (math.radians(86.5), 0, 0); c.data.lens = 50
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .02, .025, 1)
-R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 40; S.cycles.use_denoising = True; R.resolution_x, R.resolution_y = 1280, 800; S.view_settings.view_transform = 'AgX'; R.filepath = f'{HERE}/out/man{seed}.png'; bpy.ops.render.render(write_still=True)
+R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True; R.resolution_x, R.resolution_y = 1280, 800; S.view_settings.view_transform = 'AgX'; R.filepath = f'{HERE}/out/man{seed}.png'; bpy.ops.render.render(write_still=True)
