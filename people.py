@@ -134,7 +134,7 @@ for q in range(110):
 e = bpy.data.meshes.new('fringe'); e.from_pydata(bv, [], bf); o = bpy.data.objects.new('fringe', e); C.objects.link(o); parts.append(o)
 for o in (lo, up, inn): bpy.data.objects.remove(o)
 body.modifiers.clear()
-bm = bmesh.new(); bm.from_mesh(d); tl = bm.verts.layers.float['torso']; bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v[tl] > .5 and v.co.z < 1.40 * U for v in f.verts)], context='FACES'); print('faces left', len(bm.faces)); bm.to_mesh(d); bm.free()   # the trunk is under cloth: without it no skin can show through
+bm = bmesh.new(); bm.from_mesh(d); tl = bm.verts.layers.float['torso']; bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v[tl] > .5 and v.co.z < 1.26 * U for v in f.verts)], context='FACES'); print('faces left', len(bm.faces)); bm.to_mesh(d); bm.free()   # the trunk is under cloth: without it no skin can show through
 def joined(name, ratio):
     dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); mats = [skin, hair, towel]
     for o in parts:
