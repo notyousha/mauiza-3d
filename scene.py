@@ -140,7 +140,7 @@ def crowd():
             if ((p.xy - Vector((W/2 + 2.6, 0))).length < 9.5 or (p.xy - Vector((1.8, -17))).length < 1.8): continue
             if SHOT != 'top' and (p.y > 6 or abs(p.x) > 34 or p.y < -46 or (p - cam).length < .9 or p.y < -26.6 and abs(p.x) < 6): continue
             if SHOT == 'eye' and (p - cam).length < 2.2 and abs(p.x - cam.x) < .55: continue
-            if SHOT == 'dua' and ((p - hero).length < 1.1 or (p - cam).length < 1.5 or p.y < -21.6): continue
+            if SHOT == 'dua' and (p.y > hero.y + .4 and p.y < hero.y + 4.2 and -2.6 < p.x - hero.x < .9 or (p - hero).length < 1.1 or (p - cam).length < 1.5 or p.y < -21.6): continue
             if random.random() < .015: continue
             near = SHOT != 'top' and (p - cam).length < 11; e = random.choice(hi if near else lo); s = random.gauss(1.0, .03)
             o = bpy.data.objects.new('m', e); o.scale = (s * random.uniform(.95, 1.06) , s * random.uniform(.96, 1.06), s); o.location = p + Vector((random.uniform(-.05, .05), random.uniform(-.07, .07), 0)); o.rotation_euler = (random.uniform(-.02, .04), random.uniform(-.015, .015), a + math.pi / 2 + random.uniform(-.09, .09)); C.objects.link(o); n += 1
@@ -152,7 +152,9 @@ def lights():
     r.color_ramp.elements[0].color = (.030, .022, .026, 1); r.color_ramp.elements[1].color = (.0022, .003, .0062, 1); r.color_ramp.elements[1].position = .42; l.new(g.outputs['Generated'], s.inputs[0]); l.new(s.outputs['Z'], r.inputs[0]); l.new(r.outputs[0], b.inputs[0])
     def area(p, to, e, size, col):
         L = bpy.data.lights.new('a', 'AREA'); L.energy = e; L.size = size; L.color = col; o = bpy.data.objects.new('a', L); o.location = p; o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
-    for i in range(8): a = 6.2832 * (i + .5) / 8; area((58 * math.cos(a), 58 * math.sin(a), 31), (0, 0, 1), 4200 if math.sin(a) > 0 else 1500, 4, (1, .83, .62))   # the floodlights on the roofs
+    for i in range(8): a = 6.2832 * (i + .5) / 8; area((58 * math.cos(a), 58 * math.sin(a), 31), (0, 0, 1), 4200 if math.sin(a) > 0 else 1500, 4, (1, .89, .76))   # the floodlights on the roofs
+    if SHOT == 'dua': area((-9, -24.5, 5), (-5, -20, 1.2), 420, 2.5, (1, .95, .88))
+    if SHOT == 'eye': area((-5, -31, 6), (0, -23, 1.3), 520, 3, (1, .95, .88))   # keeps the ihram white, not brown
     def spot(p, to, e, deg, col):
         L = bpy.data.lights.new('s', 'SPOT'); L.energy = e; L.spot_size = math.radians(deg); L.spot_blend = .7; L.shadow_soft_size = .5; L.color = col; o = bpy.data.objects.new('s', L); o.location = p; o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
     spot((-30, -48, 30), (-1, -5, 6.5), 52000, 24, (1, .80, .54)); spot((30, -48, 30), (2, -5, 6.5), 30000, 24, (1, .84, .62))   # the Kaaba is the brightest thing
@@ -166,7 +168,7 @@ def camera():
     if SHOT == 'top': d.lens = 30; d.dof.use_dof = False; key(c, 0, (6, -58, 47), look=(0, 0, 4)); key(c, 90, (1, -44, 19), look=(0, 0, 6))
     elif SHOT == 'dua':                                  # beside one man: his hands sharp, the Kaaba soft behind
         d.lens = 28; d.dof.aperture_fstop = 1.6; d.dof.focus_distance = 1.5
-        for f, x, y, z, b, e in ((0, -.85, -1.0, 1.42, 25, 10), (1, -1.1, -.7, 1.40, 34, 10), (2, -1.05, -1.5, 1.35, 22, 12)): key(c, f, (-5 + x, -20 + y, z), look=(-5 + x + math.sin(math.radians(b)), -20 + y + math.cos(math.radians(b)), z + math.tan(math.radians(e))))
+        for f, x, y, z, b, e in ((0, -1.12, -.98, 1.40, 27, 9), (90, -1.0, -.86, 1.46, 27, 11)): key(c, f, (-5 + x, -20 + y, z), look=(-5 + x + math.sin(math.radians(b)), -20 + y + math.cos(math.radians(b)), z + math.tan(math.radians(e))))
     else:
         d.lens = 32; d.dof.aperture_fstop = .9; key(c, 0, (.15, -27.2, 1.86), look=(-.1, -5, 5.0)); key(c, 90, (.12, -26.8, 1.88), look=(-.1, -5, 5.3)); d.dof.focus_distance = 1.7; d.dof.keyframe_insert('focus_distance', frame=0); d.dof.focus_distance = 21; d.dof.keyframe_insert('focus_distance', frame=45)
 
