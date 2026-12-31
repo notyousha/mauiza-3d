@@ -84,13 +84,14 @@ def rida(u, v):                                          # round the back, over 
     z = 1.36 - .60 * (v - .3) / .7; k = next(q for q in range(len(RZ) - 1) if z >= RZ[q + 1] - 1e-6 or q == len(RZ) - 2); t = min(1, (RZ[k] - z) / (RZ[k] - RZ[k + 1])); q = at(RR[k], a) * (1 - t) + at(RR[k + 1], a) * t + .016 + fold * (1 + (v - .3) * 1.6); p = sc + e * q; return (p.x, p.y, (z + .03 * math.sin(a * 2 + f[5])) * U)
 CZ = [1.44, 1.36, 1.28, 1.2, 1.1, 1.0, .9, .84]; CR = []
 for z in CZ:                                             # the sheet's end, wrapped across the chest up to the neck: under the arms, so the hands stay free
-    R = outline([(p.x, p.y) for p in P3 if abs(p.z - z * U) < .035 and p.y > sc.y - .19 and abs(p.x) < .175 * U], sc); CR.append([max(x, y * .985) for x, y in zip(R, CR[-1])] if CR else R)
+    k = [p.y for p in P3 if abs(p.z - min(z, 1.30) * U) < .03 and abs(p.x) < .05]; y0, y1 = sc.y - min(k), max(k) - sc.y; wx = (.178 if z < 1.4 else .15) * U   # the chest itself, without the arms
+    R = [1 / math.sqrt((math.cos(q * .0349066) / wx) ** 2 + (math.sin(q * .0349066) / max(.06, y0 if q > 90 else y1)) ** 2) for q in range(180)]; CR.append([max(x, y * .985) for x, y in zip(R, CR[-1])] if CR else R)
 def chest(u, v):
     a = 6.2832 * u; e = Vector((math.cos(a), math.sin(a)))
     if v < .12: s = v / .12; q = (.064 + .012 * math.sin(3 * a)) * U * (1 - s) + (at(CR[0], a) + .012) * s; z = 1.505 - .065 * s - .02 * max(0, -math.sin(a)) * (1 - s)
     else:
         z = 1.44 - .60 * (v - .12) / .88; k = next(q for q in range(len(CZ) - 1) if z >= CZ[q + 1] - 1e-6 or q == len(CZ) - 2); t = min(1, (CZ[k] - z) / (CZ[k] - CZ[k + 1])); q = at(CR[k], a) * (1 - t) + at(CR[k + 1], a) * t + .013
-    w = min(1, v * 4); g = a * 5 + (1.5 - z) * 16; q += w * (.007 * math.sin(g + f[6]) + .005 * math.sin(1.9 * g + f[7]) + .007 * max(0, math.sin(.5 * g + f[1])) ** 3); p = sc + e * q; return (p.x, p.y, z * U)   # the folds run slantwise, from the hip to the shoulder
+    w = min(1, v * 4); g = a * 5 + (1.5 - z) * 16; q += w * (.010 * math.sin(g + f[6]) + .007 * math.sin(1.9 * g + f[7]) + .014 * max(0, math.sin(.5 * g + f[1])) ** 3); p = sc + e * q; return (p.x, p.y, z * U)   # the folds run slantwise, from the hip to the shoulder
 inn = sheet('chest', 70, 160, chest, lambda u, v: False, True); inn.modifiers.clear()
 lo = sheet('izar', 64, 150, izar, lambda u, v: v < .05, True); up = sheet('rida', 64, 130, rida, lambda u, v: v < .02)
 S.frame_start, S.frame_end = 1, 34
