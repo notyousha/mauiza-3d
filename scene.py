@@ -21,8 +21,8 @@ def marble():
     v = n.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = .9; v.inputs['Detail'].default_value = 9; v.inputs['Distortion'].default_value = 1.6
     r = n.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value = .07; r.inputs['To Max'].default_value = .24
     l.new(c.outputs['Object'], k.inputs['Vector']); l.new(c.outputs['Object'], v.inputs['Vector']); l.new(k.outputs['Color'], b.inputs['Base Color']); l.new(v.outputs['Fac'], r.inputs['Value']); l.new(r.outputs['Result'], b.inputs['Roughness']); return m
-M = dict(marble=marble(), stone=mat('stone', (.62, .55, .44), .55), stone2=mat('stone2', (.45, .39, .31), .6), cloth=mat('kiswah', (.006, .006, .007), .72, bump=(9, .5)),
-         gold=mat('gold', (.83, .58, .25), .3, 1, bump=(40, .25)), lamp=mat('lamp', (1, .8, .55), emit=((1, .70, .38), 9)), soffit=mat('soffit', (.75, .62, .45), .6),
+M = dict(marble=marble(), stone=mat('stone', (.62, .55, .44), .55), stone2=mat('stone2', (.45, .39, .31), .6), cloth=mat('kiswah', (.0035, .0035, .004), .62, bump=(9, .5)),
+         gold=mat('gold', (.78, .44, .13), .34, 1, bump=(40, .3)), lamp=mat('lamp', (1, .8, .55), emit=((1, .62, .28), 26)), soffit=mat('soffit', (.75, .62, .45), .6),
          white=mat('white', (.74, .72, .68), .85, bump=(26, .22)), white2=mat('white2', (.60, .57, .52), .88, bump=(22, .22)), dark=mat('dark', (.035, .03, .032), .8, bump=(20, .2)), red=mat('shemagh', (.36, .10, .09), .85, bump=(60, .4)),
          skin=mat('skin', (.36, .20, .13), .55), hair=mat('hair', (.012, .01, .009), .6), black=mat('black', (.012, .012, .014), .85, bump=(20, .3)))
 
@@ -48,7 +48,7 @@ def kaaba():
     zs = [.55, 1.5, 3, 5, 7, 8.6, 9.2, 10.4, 11.2, 12.4, 13.4, 14]; N = len(ring)
     for z in zs: v += [(p.x + d.x * max(.1, 1 - z / 15), p.y + d.y * max(.1, 1 - z / 15), z) for p, d in ring]
     for j in range(len(zs) - 1): f += [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for i in range(N)]
-    f.append(tuple((len(zs) - 1) * N + i for i in range(N))); mesh('kiswah', v, f, 'cloth', True)
+    mesh('kiswah', v, f, 'cloth', True); mesh('roof', [(-W/2 + .02, -Dp/2 + .02, 13.9), (W/2 - .02, -Dp/2 + .02, 13.9), (W/2 - .02, Dp/2 - .02, 13.9), (-W/2 + .02, Dp/2 - .02, 13.9)], [(0, 1, 2, 3)], 'stone2')
     v = []; f = []                                     # the sloping marble footing
     b = .42; o = [(-W/2 - b, -Dp/2 - b), (W/2 + b, -Dp/2 - b), (W/2 + b, Dp/2 + b), (-W/2 - b, Dp/2 + b)]; v = [(*p, 0) for p in o] + [(p[0] * (W/2 + .06) / (W/2 + b), p[1] * (Dp/2 + .06) / (Dp/2 + b), .58) for p in o]
     f = [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)] + [(4, 5, 6, 7)]; mesh('footing', v, f, 'marble')
@@ -63,7 +63,7 @@ def kaaba():
     # the belt's words: the Quran itself, 2:125, whole phrase, typeset, never drawn by hand
     font = bpy.data.fonts.load(os.path.join(HERE, 'amiriq.ttf')); im = os.path.join(HERE, 'belt.png')
     if os.path.exists(im):
-        m = bpy.data.materials.new('belt'); m.use_nodes = True; n = m.node_tree.nodes; l = m.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(im); b = n['Principled BSDF']; b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .32; b.inputs['Base Color'].default_value = (.86, .62, .28, 1)
+        m = bpy.data.materials.new('belt'); m.use_nodes = True; n = m.node_tree.nodes; l = m.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(im); b = n['Principled BSDF']; b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .32; b.inputs['Base Color'].default_value = (.80, .47, .15, 1)
         tr = n.new('ShaderNodeBsdfTransparent'); mx = n.new('ShaderNodeMixShader'); l.new(t.outputs['Color'], mx.inputs[0]); l.new(tr.outputs[0], mx.inputs[1]); l.new(b.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], n['Material Output'].inputs[0]); M['belt'] = m
         o = mesh('belt', [(-W/2, y - .07, 9.09), (W/2, y - .07, 9.09), (W/2, y - .07, 9.98), (-W/2, y - .07, 9.98)], [(0, 1, 2, 3)], 'belt'); u = o.data.uv_layers.new(); [setattr(u.data[i], 'uv', q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
     v = []; f = []; R = 5.6; n = 40                     # the Hijr: a low half ring on the right side
@@ -97,7 +97,7 @@ def arcades():
     b = bay(); R = 62; n = 62
     for i in range(n):
         a = 2 * math.pi * i / n
-        for s in range(3): place(b, Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((0, R + s * 3.2, s * 8.05)))
+        for s in range(3): place(b, Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((0, R + s * 3.2, s * 8.05)) @ Matrix.Diagonal((6.2832 * (R + s * 3.2 + 1.3) / n / 6.2 * 1.004, 1, 1, 1)))
     v = []; f = []; k = 124
     for s in range(3):                                  # floors between the storeys
         j = len(v); r0, r1, z = R + s * 3.2 - .3, R + s * 3.2 + 14, s * 8.05 + 8.0
@@ -113,16 +113,16 @@ def minaret(x, y, h=92):
 
 # --- worshippers, standing with their hands raised: a robe with folds, shoulders, elbows, a covered head
 def person(kind, seed, hi):
-    r = random.Random(seed); n = 72 if hi else 20; V = []; F = []
+    r = random.Random(seed); n = 120 if hi else 20; V = []; F = []
     prof = [(0.02, .215, .165), (.25, .20, .155), (.55, .195, .15), (.85, .20, .155), (1.05, .205, .15), (1.22, .222, .145), (1.34, .236, .14), (1.42, .225, .125), (1.475, .165, .105), (1.51, .085, .085)]
-    ph = [r.uniform(0, 6.28) for _ in range(5)]; steps = 6 if hi else 1; rows = []
+    ph = [r.uniform(0, 6.28) for _ in range(5)]; steps = 10 if hi else 1; rows = []
     for a, b in zip(prof, prof[1:]):
         for q in range(steps): t = q / steps; rows.append([a[i] + (b[i] - a[i]) * t for i in range(3)])
     rows.append(list(prof[-1]))
     for z, rx, ry in rows:
         dn = max(0, 1 - z / 1.35)
         for i in range(n):
-            a = 6.2832 * i / n; w = 1 + dn * (.075 * math.sin(7 * a + ph[0] + z * .7) + .05 * math.sin(12 * a + ph[1] - z) + .03 * math.sin(19 * a + ph[2])) + .012 * math.sin(5 * a + 9 * z + ph[3]) * (1 if hi else 0)
+            a = 6.2832 * i / n; w = 1 + dn * (.075 * math.sin(7 * a + ph[0] + z * .7) + .05 * math.sin(12 * a + ph[1] - z) + .03 * math.sin(19 * a + ph[2])) + (.014 * math.sin(5 * a + 9 * z + ph[3]) + .010 * math.sin(3 * a - 17 * z + ph[4]) + .022 * max(0, math.sin(8 * a + 5 * z + ph[2])) ** 3 if hi else 0)
             V.append((rx * w * math.cos(a), ry * w * math.sin(a), z))
     for j in range(len(rows) - 1): F += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for i in range(n)]
     def tube(P, m=14):
@@ -172,7 +172,7 @@ def crowd():
         rad += 1.22
     print('people', n)
     if SHOT != 'top':                                    # those next to us, modelled finely
-        for x, y, k, sd in ((-.62, -25.75, 'g', 101), (.80, -25.6, 'k', 102), (.1, -24.5, 'b', 104), (-1.35, -25.6, 'k', 105), (1.55, -25.7, 'g', 106), (-.95, -24.4, 'k', 107), (1.1, -24.4, 'g', 108), (-2.0, -24.6, 'b', 110), (2.1, -24.5, 'k', 111)):
+        for x, y, k, sd in ((-.62, -25.75, 'g', 101), (.80, -25.6, 'k', 102), (.05, -23.9, 'g', 104), (-1.35, -25.6, 'k', 105), (1.55, -25.7, 'g', 106), (-.95, -24.4, 'k', 107), (1.1, -24.4, 'g', 108), (-2.0, -24.6, 'b', 110), (2.1, -24.5, 'k', 111)):
             for o in person(k, sd, True): o.location = (x, y, 0); o.rotation_euler = (.02, 0, math.atan2(-x, -y) * -1 + random.uniform(-.06, .06)); C.objects.link(o)
 
 def lights():
@@ -180,8 +180,10 @@ def lights():
     r.color_ramp.elements[0].color = (.030, .022, .026, 1); r.color_ramp.elements[1].color = (.0022, .003, .0062, 1); r.color_ramp.elements[1].position = .42; l.new(g.outputs['Generated'], s.inputs[0]); l.new(s.outputs['Z'], r.inputs[0]); l.new(r.outputs[0], b.inputs[0])
     def area(p, to, e, size, col):
         L = bpy.data.lights.new('a', 'AREA'); L.energy = e; L.size = size; L.color = col; o = bpy.data.objects.new('a', L); o.location = p; o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
-    for i in range(8): a = 6.2832 * (i + .5) / 8; area((58 * math.cos(a), 58 * math.sin(a), 31), (0, 0, 1), 21000, 5, (1, .86, .68))   # the floodlights on the roofs
-    area((-16, -34, 24), (0, -5, 7), 5200, 3, (1, .84, .64))
+    for i in range(8): a = 6.2832 * (i + .5) / 8; area((58 * math.cos(a), 58 * math.sin(a), 31), (0, 0, 1), 4200 if math.sin(a) > 0 else 1500, 4, (1, .83, .62))   # the floodlights on the roofs
+    def spot(p, to, e, deg, col):
+        L = bpy.data.lights.new('s', 'SPOT'); L.energy = e; L.spot_size = math.radians(deg); L.spot_blend = .7; L.shadow_soft_size = .5; L.color = col; o = bpy.data.objects.new('s', L); o.location = p; o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
+    spot((-30, -48, 30), (-1, -5, 6.5), 52000, 24, (1, .80, .54)); spot((30, -48, 30), (2, -5, 6.5), 30000, 24, (1, .84, .62))   # the Kaaba is the brightest thing
 
 def key(o, f, loc, rot=None, look=None):
     o.location = loc; o.keyframe_insert('location', frame=f)
@@ -197,5 +199,5 @@ mesh('floor', [(-130, -130, 0), (130, -130, 0), (130, 130, 0), (-130, 130, 0)], 
 kaaba(); arcades(); crowd(); lights(); camera()
 for a in (38, 62, 118, 142, 215, 325): minaret(88 * math.cos(math.radians(a)), 88 * math.sin(math.radians(a)))
 R = S.render; R.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = SPP; S.cycles.use_adaptive_sampling = True; S.cycles.adaptive_threshold = .03; S.cycles.use_denoising = True; S.cycles.max_bounces = 5; S.cycles.diffuse_bounces = 2; S.cycles.glossy_bounces = 3; S.cycles.sample_clamp_indirect = 4; S.cycles.use_light_tree = True
-R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = 1080, 1920, PC, 30; R.use_persistent_data = True; R.use_motion_blur = SHOT == 'top'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .3; R.image_settings.file_format = 'PNG'
+R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = 1080, 1920, PC, 30; R.use_persistent_data = True; R.use_motion_blur = SHOT == 'top'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - High Contrast'; S.view_settings.exposure = -.1; R.image_settings.file_format = 'PNG'
 for fr in range(F0, F1 + 1): S.frame_set(fr); R.filepath = os.path.join(HERE, 'out', f'{SHOT}-{fr:04d}.png'); bpy.ops.render.render(write_still=True)
