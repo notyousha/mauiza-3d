@@ -3,3 +3,6 @@ out/
 *.wav
 *.woff2
 __pycache__/
+ref/*
+!ref/credits.txt
+vo/
