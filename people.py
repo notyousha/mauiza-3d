@@ -49,7 +49,7 @@ def sheet(name, rows, cols, fn, pin, closed=False):
     V = [fn(i / (cols if closed else cols - 1), k / (rows - 1)) for k in range(rows) for i in range(cols)]; n = cols if closed else cols - 1
     F = [(k * cols + i, k * cols + (i + 1) % cols, (k + 1) * cols + (i + 1) % cols, (k + 1) * cols + i) for k in range(rows - 1) for i in range(n)]
     e = bpy.data.meshes.new(name); e.from_pydata(V, [], F); e.materials.append(towel); e.polygons.foreach_set('use_smooth', [True] * len(F)); o = bpy.data.objects.new(name, e); C.objects.link(o); g = o.vertex_groups.new(name='pin'); g.add([k * cols + i for k in range(rows) for i in range(cols) if pin(i / cols, k / (rows - 1))], 1, 'REPLACE')
-    c = o.modifiers.new('cloth', 'CLOTH'); s = c.settings; s.quality = 5; s.mass = .32; s.tension_stiffness = 18; s.compression_stiffness = 18; s.shear_stiffness = 6; s.bending_stiffness = .35; s.air_damping = 2; s.vertex_group_mass = 'pin'; c.collision_settings.distance_min = .006; c.collision_settings.use_self_collision = False; c.collision_settings.self_distance_min = .004; c.collision_settings.collision_quality = 3; return o
+    c = o.modifiers.new('cloth', 'CLOTH'); s = c.settings; s.quality = 5; s.mass = .32; s.tension_stiffness = 18; s.compression_stiffness = 18; s.shear_stiffness = 6; s.bending_stiffness = .12; s.air_damping = 2; s.vertex_group_mass = 'pin'; c.collision_settings.distance_min = .006; c.collision_settings.use_self_collision = False; c.collision_settings.self_distance_min = .004; c.collision_settings.collision_quality = 3; return o
 f = [r.uniform(0, 6.28) for _ in range(8)]
 from mathutils.geometry import convex_hull_2d
 from mathutils.bvhtree import BVHTree
@@ -77,19 +77,29 @@ sc = Vector((0, ny + .015)); RZ = [1.36, 1.28, 1.2, 1.12, 1.04, .95, .86, .78]; 
 for z in RZ:
     R = outline([(p.x, p.y) for p in P3 if abs(p.z - z * U) < .04 and p.y > sc.y - .20 and abs(p.x) < .36], sc); RR.append([max(x, y * .985) for x, y in zip(R, RR[-1])] if RR else R)
 def rida(u, v):                                          # round the back, over both shoulders and upper arms, open in front for the hands
-    a = math.radians(-62 + 304 * u); fold = .010 * math.sin(10 * a + f[2]) + .008 * math.sin(17 * a + f[3] + 3 * v); e = Vector((math.cos(a), math.sin(a)))
+    a = math.radians(-62 + 304 * u); fold = .017 * math.sin(9 * a + f[2] + 2.2 * v) + .011 * math.sin(16 * a + f[3] + 4 * v); e = Vector((math.cos(a), math.sin(a)))
     if v < .3:
-        s = v / .3; q = .068 * U + (at(RR[0], a) + .014 - .068 * U) * s; p = sc + e * (q + fold * s); hit = T.ray_cast(Vector((p.x, p.y, 1.60 * U)), Vector((0, 0, -1)), .5)[0]; z = (1.50 - .14 * s * s) * U
+        s = v / .3; q = .068 * U + (at(RR[0], a) + .014 - .068 * U) * s; p = sc + e * (q + fold * s); hit = T.ray_cast(Vector((p.x, p.y, 1.60 * U)), Vector((0, 0, -1)), .5)[0]; hit = hit if hit and hit.y > sc.y - .15 else None; z = (1.50 - .14 * s * s) * U
         return (p.x, p.y, max(z, min(hit.z + .014, 1.51 * U)) if hit else z)
     z = 1.36 - .60 * (v - .3) / .7; k = next(q for q in range(len(RZ) - 1) if z >= RZ[q + 1] - 1e-6 or q == len(RZ) - 2); t = min(1, (RZ[k] - z) / (RZ[k] - RZ[k + 1])); q = at(RR[k], a) * (1 - t) + at(RR[k + 1], a) * t + .016 + fold * (1 + (v - .3) * 1.6); p = sc + e * q; return (p.x, p.y, (z + .03 * math.sin(a * 2 + f[5])) * U)
+CZ = [1.44, 1.36, 1.28, 1.2, 1.1, 1.0, .9, .84]; CR = []
+for z in CZ:                                             # the sheet's end, wrapped across the chest up to the neck: under the arms, so the hands stay free
+    R = outline([(p.x, p.y) for p in P3 if abs(p.z - z * U) < .035 and p.y > sc.y - .19 and abs(p.x) < .175 * U], sc); CR.append([max(x, y * .985) for x, y in zip(R, CR[-1])] if CR else R)
+def chest(u, v):
+    a = 6.2832 * u; e = Vector((math.cos(a), math.sin(a)))
+    if v < .12: s = v / .12; q = (.064 + .012 * math.sin(3 * a)) * U * (1 - s) + (at(CR[0], a) + .012) * s; z = 1.505 - .065 * s - .02 * max(0, -math.sin(a)) * (1 - s)
+    else:
+        z = 1.44 - .60 * (v - .12) / .88; k = next(q for q in range(len(CZ) - 1) if z >= CZ[q + 1] - 1e-6 or q == len(CZ) - 2); t = min(1, (CZ[k] - z) / (CZ[k] - CZ[k + 1])); q = at(CR[k], a) * (1 - t) + at(CR[k + 1], a) * t + .013
+    w = min(1, v * 4); g = a * 5 + (1.5 - z) * 16; q += w * (.007 * math.sin(g + f[6]) + .005 * math.sin(1.9 * g + f[7]) + .007 * max(0, math.sin(.5 * g + f[1])) ** 3); p = sc + e * q; return (p.x, p.y, z * U)   # the folds run slantwise, from the hip to the shoulder
+inn = sheet('chest', 70, 160, chest, lambda u, v: False, True); inn.modifiers.clear()
 lo = sheet('izar', 64, 150, izar, lambda u, v: v < .05, True); up = sheet('rida', 64, 130, rida, lambda u, v: v < .02)
 S.frame_start, S.frame_end = 1, 34
 for o in (lo, up): o.modifiers['cloth'].point_cache.frame_end = 34
 for q in range(1, 35): S.frame_set(q)
 dg = bpy.context.evaluated_depsgraph_get(); parts = [body]
-for o in (lo, up):
+for o in (lo, up, inn):
     e = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); n = bpy.data.objects.new(o.name + '-done', e); C.objects.link(n); w = n.modifiers.new('s', 'SMOOTH'); w.iterations = 2; w = n.modifiers.new('t', 'SOLIDIFY'); w.thickness = .006; w.offset = 1; w = n.modifiers.new('u', 'SUBSURF'); w.levels = w.render_levels = 1; parts.append(n)
-for o in (lo, up): bpy.data.objects.remove(o)
+for o in (lo, up, inn): bpy.data.objects.remove(o)
 body.modifiers.clear()
 def joined(name, ratio):
     dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); mats = [skin, hair, towel]
