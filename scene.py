@@ -21,7 +21,7 @@ def marble():
     v = n.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = .9; v.inputs['Detail'].default_value = 9; v.inputs['Distortion'].default_value = 1.6
     r = n.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value = .07; r.inputs['To Max'].default_value = .24
     l.new(c.outputs['Object'], k.inputs['Vector']); l.new(c.outputs['Object'], v.inputs['Vector']); l.new(k.outputs['Color'], b.inputs['Base Color']); l.new(v.outputs['Fac'], r.inputs['Value']); l.new(r.outputs['Result'], b.inputs['Roughness']); return m
-M = dict(marble=marble(), stone=mat('stone', (.62, .55, .44), .55), stone2=mat('stone2', (.45, .39, .31), .6), cloth=mat('kiswah', (.0035, .0035, .004), .62, bump=(9, .5)),
+M = dict(marble=marble(), stone=mat('stone', (.60, .44, .24), .55), pale=mat('pale', (.70, .68, .64), .5), stone2=mat('stone2', (.45, .39, .31), .6), cloth=mat('kiswah', (.0035, .0035, .004), .62, bump=(9, .5)),
          gold=mat('gold', (.78, .44, .13), .34, 1, bump=(40, .3)), lamp=mat('lamp', (1, .8, .55), emit=((1, .62, .28), 26)), soffit=mat('soffit', (.75, .62, .45), .6),
          white=mat('white', (.74, .72, .68), .85, bump=(26, .22)), white2=mat('white2', (.60, .57, .52), .88, bump=(22, .22)), dark=mat('dark', (.035, .03, .032), .8, bump=(20, .2)), red=mat('shemagh', (.36, .10, .09), .85, bump=(60, .4)),
          skin=mat('skin', (.36, .20, .13), .55), hair=mat('hair', (.012, .01, .009), .6), black=mat('black', (.012, .012, .014), .85, bump=(20, .3)))
@@ -52,20 +52,16 @@ def kaaba():
     v = []; f = []                                     # the sloping marble footing
     b = .42; o = [(-W/2 - b, -Dp/2 - b), (W/2 + b, -Dp/2 - b), (W/2 + b, Dp/2 + b), (-W/2 - b, Dp/2 + b)]; v = [(*p, 0) for p in o] + [(p[0] * (W/2 + .06) / (W/2 + b), p[1] * (Dp/2 + .06) / (Dp/2 + b), .58) for p in o]
     f = [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)] + [(4, 5, 6, 7)]; mesh('footing', v, f, 'marble')
-    v = []; f = []; e = .075                               # gold: the two edges of the belt, the door frame, the spout
-    for z0, z1 in ((9.02, 9.09), (9.98, 10.05)):
-        box(v, f, -W/2 - e, W/2 + e, -Dp/2 - e, -Dp/2 + .02, z0, z1); box(v, f, W/2 - .02, W/2 + e, -Dp/2 - e, Dp/2 + e, z0, z1); box(v, f, -W/2 - e, -W/2 + .02, -Dp/2 - e, Dp/2 + e, z0, z1)
-    dx = -2.35; y = -Dp/2
-    for x0, x1, z0, z1, d in ((dx - 1.12, dx + 1.12, 2.15, 2.35, .16), (dx - 1.12, dx - .93, 2.15, 5.55, .16), (dx + .93, dx + 1.12, 2.15, 5.55, .16), (dx - 1.12, dx + 1.12, 5.4, 5.62, .18), (dx - .93, dx - .02, 2.35, 5.4, .07), (dx + .02, dx + .93, 2.35, 5.4, .07)): box(v, f, x0, x1, y - d, y + .02, z0, z1)
-    for s in (-1, 1):
-        for z in (2.6, 3.6, 4.6): box(v, f, dx + s * .48 - .33, dx + s * .48 + .33, y - .105, y - .06, z, z + .72)
-    box(v, f, W/2, W/2 + 1.6, -.14, .14, 13.55, 13.8); mesh('gold', v, f, 'gold')
-    # the belt's words: the Quran itself, 2:125, whole phrase, typeset, never drawn by hand
-    font = bpy.data.fonts.load(os.path.join(HERE, 'amiriq.ttf')); im = os.path.join(HERE, 'belt.png')
-    if os.path.exists(im):
-        m = bpy.data.materials.new('belt'); m.use_nodes = True; n = m.node_tree.nodes; l = m.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(im); b = n['Principled BSDF']; b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .32; b.inputs['Base Color'].default_value = (.80, .47, .15, 1)
-        tr = n.new('ShaderNodeBsdfTransparent'); mx = n.new('ShaderNodeMixShader'); l.new(t.outputs['Color'], mx.inputs[0]); l.new(tr.outputs[0], mx.inputs[1]); l.new(b.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], n['Material Output'].inputs[0]); M['belt'] = m
-        o = mesh('belt', [(-W/2, y - .07, 9.09), (W/2, y - .07, 9.09), (W/2, y - .07, 9.98), (-W/2, y - .07, 9.98)], [(0, 1, 2, 3)], 'belt'); u = o.data.uv_layers.new(); [setattr(u.data[i], 'uv', q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
+    v = []; f = []; box(v, f, W/2, W/2 + 1.6, -.14, .14, 13.55, 13.8); mesh('spout', v, f, 'gold')
+    def wall(name, img, a, b, out):                      # the real wall, from photographs (wall.py), hung just in front of the cloth and rippling with it
+        m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree.nodes; l = m.node_tree.links; p = n['Principled BSDF']; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(HERE, img + '.png')); t.extension = 'EXTEND'; g = n.new('ShaderNodeTexImage'); g.image = bpy.data.images.load(os.path.join(HERE, img + '-gold.png')); g.image.colorspace_settings.name = 'Non-Color'
+        h = n.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value = 1.5; l.new(t.outputs['Color'], h.inputs['Color']); l.new(h.outputs['Color'], p.inputs['Base Color']); q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = .55; l.new(g.outputs['Color'], q.inputs[0]); l.new(q.outputs[0], p.inputs['Metallic']); u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .5; u.inputs['Distance'].default_value = .025; l.new(g.outputs['Color'], u.inputs['Height']); l.new(u.outputs['Normal'], p.inputs['Normal']); p.inputs['Roughness'].default_value = .46; p.inputs['Specular IOR Level'].default_value = .3; M[name] = m
+        a, b, out = Vector(a), Vector(b), Vector(out); N = 90; v = []; f = []; L = (b - a).length
+        for z in (2.1, 5, 8, 9.2, 10.4, 12, 13.98): v += [tuple(a.lerp(b, i / N).to_3d() + (out * (.062 + min(1, min(i, N - i) / 6) * .02 * math.sin(i / N * L * 5.1) * (1.1 - z / 15))).to_3d() + Vector((0, 0, z))) for i in range(N + 1)]
+        f = [(j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i) for j in range(6) for i in range(N)]; o = mesh(name, v, f, name, True); uv = o.data.uv_layers.new()
+        for lp in o.data.loops: i = lp.vertex_index % (N + 1); uv.data[lp.index].uv = (i / N, (v[lp.vertex_index][2] - 2.1) / 11.9)
+    x, y = W/2 + .02, Dp/2 + .02; wall('w1', 'wall-door', (-x, -y), (x, -y), (0, -1)); wall('w2', 'wall-side', (-x, y), (-x, -y), (-1, 0)); wall('w3', 'wall-side', (x, -y), (x, y), (1, 0)); wall('w4', 'wall-side', (x, y), (-x, y), (0, 1))
+    v = []; f = []; box(v, f, -W/2 + 1.75, -W/2 + 4.5, -Dp/2 - .16, -Dp/2, .55, 2.12); mesh('sill', v, f, 'stone2')
     v = []; f = []; R = 5.6; n = 40                     # the Hijr: a low half ring on the right side
     for i in range(n + 1):
         a = -math.pi / 2 + math.pi * i / n; c, s = math.cos(a), math.sin(a); v += [(W/2 + 2.6 + c * R, s * R, 0), (W/2 + 2.6 + c * R, s * R, 1.31), (W/2 + 2.6 + c * (R + 1.5), s * (R + 1.5), 1.31), (W/2 + 2.6 + c * (R + 1.5), s * (R + 1.5), 0)]
@@ -94,10 +90,13 @@ def bay(w=6.2, h=7.6, d=1.3):
 def place(objs, T):
     for o in objs: c = o.copy(); c.matrix_world = T; C.objects.link(c)
 def arcades():
-    b = bay(); R = 62; n = 62
+    b = bay(); up = []
+    for o in b:
+        c = o.copy(); c.data = o.data.copy(); up.append(c)
+    up[0].data.materials[0] = up[1].data.materials[0] = M['pale']; R = 62; n = 62
     for i in range(n):
         a = 2 * math.pi * i / n
-        for s in range(3): place(b, Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((0, R + s * 3.2, s * 8.05)) @ Matrix.Diagonal((6.2832 * (R + s * 3.2 + 1.3) / n / 6.2 * 1.004, 1, 1, 1)))
+        for s in range(3): place(up if s else b, Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((0, R + s * 3.2, s * 8.05)) @ Matrix.Diagonal((6.2832 * (R + s * 3.2 + 1.3) / n / 6.2 * 1.004, 1, 1, 1)))
     v = []; f = []; k = 124
     for s in range(3):                                  # floors between the storeys
         j = len(v); r0, r1, z = R + s * 3.2 - .3, R + s * 3.2 + 14, s * 8.05 + 8.0
