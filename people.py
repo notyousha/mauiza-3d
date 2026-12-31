@@ -13,15 +13,14 @@ def aim(name, d, roll=None):                              # turn a bone so that 
     p = rig.pose.bones[name]; bpy.context.view_layer.update(); M = p.matrix.copy(); q = (p.tail - p.head).normalized().rotation_difference(Vector(d).normalized()); N = q.to_matrix().to_4x4() @ M.to_3x3().to_4x4(); N.translation = M.translation; p.matrix = N; bpy.context.view_layer.update()
 j = lambda a: a + r.uniform(-.05, .05)
 print('bones', [x.name for x in rig.pose.bones][:70])
+hz = rig.pose.bones['head'].head.z; mid = rig.pose.bones['neck_01'].head.y; gap = r.uniform(.045, .075); lift = r.uniform(-.20, -.12); out = r.uniform(-.36, -.31)
 for s, k in (('l', 1), ('r', -1)):
-    aim(f'upperarm_{s}', (k * j(.24), j(-.36), -.9)); aim(f'lowerarm_{s}', (-k * j(.30), j(-.62), .72)); aim(f'hand_{s}', (-k * .06, j(-.5), .86))
-    h = rig.pose.bones[f'hand_{s}']; ax = (h.tail - h.head).normalized()   # palm towards the face: the thumbs point outwards
-    t = rig.pose.bones[f'thumb_01_{s}']; bpy.context.view_layer.update(); v = (t.head - h.head); v = (v - ax * v.dot(ax)).normalized(); w = Vector((k, .15, 0)); w = (w - ax * w.dot(ax)).normalized(); a = math.atan2(v.cross(w).dot(ax), v.dot(w))
+    aim(f'upperarm_{s}', (k * j(.20), j(-.40), -.88)); w = rig.pose.bones[f'lowerarm_{s}'].head; aim(f'lowerarm_{s}', Vector((k * gap, mid + out, hz + lift)) - w); U0 = Vector((-k * .02, .10, 1)).normalized(); aim(f'hand_{s}', U0)   # the wrists meet in front of the chest, the hands stand up before the face
+    h = rig.pose.bones[f'hand_{s}']; ax = (h.tail - h.head).normalized(); v = rig.pose.bones[f'index_01_{s}'].head - rig.pose.bones[f'pinky_01_{s}'].head; v = (v - ax * v.dot(ax)).normalized(); w = Vector((k, .22, 0)); w = (w - ax * w.dot(ax)).normalized(); a = math.atan2(v.cross(w).dot(ax), v.dot(w))   # palms to the face: little fingers together, thumbs outwards
     M = h.matrix.copy(); N = Matrix.Rotation(a, 4, ax) @ M.to_3x3().to_4x4(); N.translation = M.translation; h.matrix = N; bpy.context.view_layer.update()
-    for f in ('index', 'middle', 'ring', 'pinky'):
-        for i in (1, 2, 3):
-            q = rig.pose.bones.get(f'{f}_0{i}_{s}')
-            if q: q.rotation_mode = 'XYZ'; q.rotation_euler.x += r.uniform(.04, .12)
+    for q, f in enumerate(('index', 'middle', 'ring', 'pinky')):   # fingers closed and slightly cupped
+        for i in (1, 2, 3): aim(f'{f}_0{i}_{s}', (k * (.045 - .03 * q), .06 + .11 * i, 1))
+    for i in (1, 2, 3): aim(f'thumb_0{i}_{s}', (k * (.55 - .17 * i), .10, .9))
 for n in ('neck_01', 'head'):
     q = rig.pose.bones[n]; aim(n, (r.uniform(-.03, .03), -.20 - r.uniform(0, .12), 1))
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); d = bpy.data.meshes.new_from_object(b.evaluated_get(dg)); W = b.matrix_world.copy()
@@ -77,7 +76,7 @@ sc = Vector((0, ny + .015)); RZ = [1.36, 1.28, 1.2, 1.12, 1.04, .95, .86, .78]; 
 for z in RZ:
     R = outline([(p.x, p.y) for p in P3 if abs(p.z - z * U) < .04 and p.y > sc.y - .20 and abs(p.x) < .36], sc); RR.append([max(x, y * .985) for x, y in zip(R, RR[-1])] if RR else R)
 def rida(u, v):                                          # round the back, over both shoulders and upper arms, open in front for the hands
-    a = math.radians(-62 + 304 * u); fold = .017 * math.sin(9 * a + f[2] + 2.2 * v) + .011 * math.sin(16 * a + f[3] + 4 * v); e = Vector((math.cos(a), math.sin(a)))
+    a = math.radians(-40 + 260 * u); fold = .017 * math.sin(9 * a + f[2] + 2.2 * v) + .011 * math.sin(16 * a + f[3] + 4 * v); e = Vector((math.cos(a), math.sin(a)))
     if v < .3:
         s = v / .3; q = .068 * U + (at(RR[0], a) + .014 - .068 * U) * s; p = sc + e * (q + fold * s); hit = T.ray_cast(Vector((p.x, p.y, 1.60 * U)), Vector((0, 0, -1)), .5)[0]; hit = hit if hit and hit.y > sc.y - .15 else None; z = (1.50 - .14 * s * s) * U
         return (p.x, p.y, max(z, min(hit.z + .014, 1.51 * U)) if hit else z)
@@ -120,3 +119,4 @@ def area(p, e, s):
 area((-4, -4, 4), 420, 1.5); area((4, -3, 3), 220, 1.5); c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); C.objects.link(c); S.camera = c; c.location = (.4, -5.6, 1.3); c.rotation_euler = (math.radians(86.5), 0, 0); c.data.lens = 50
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .02, .025, 1)
 R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True; R.resolution_x, R.resolution_y = 1280, 800; S.view_settings.view_transform = 'AgX'; R.filepath = f'{HERE}/out/man{seed}.png'; bpy.ops.render.render(write_still=True)
+c.location = (.0, -2.3, 1.42); c.rotation_euler = (math.radians(90), 0, 0); [setattr(o.location, 'x', x) for o, x in zip([o for o in bpy.data.objects if o.type == 'MESH'], (-.62, .0, .62, 9))]; R.filepath = f'{HERE}/out/man{seed}-near.png'; bpy.ops.render.render(write_still=True)
