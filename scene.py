@@ -126,7 +126,7 @@ def minaret(x, y, h=92):
         for a in range(4): L = bpy.data.lights.new('m', 'POINT'); L.energy = 2600; L.color = (1, .77, .5); L.shadow_soft_size = .6; o = bpy.data.objects.new('m', L); o.location = (x + r * math.cos(a * 1.5708 + .78), y + r * math.sin(a * 1.5708 + .78), z); C.objects.link(o)
 
 # --- worshippers: men in ihram from people.py, all in white, hands raised
-AIR = ('top', 'over'); LEN = dict(over=80, dua=116, fly=120, eye=64, top=132).get(SHOT, 90); ALIVE = []
+AIR = ('top', 'over'); LEN = dict(over=98, dua=107, fly=110, eye=66, top=131).get(SHOT, 90); ALIVE = []
 def crowd():
     import glob; hi, lo = [], []
     for p in sorted(glob.glob(os.path.join(HERE, 'men', 'man*.blend'))):
@@ -139,7 +139,7 @@ def crowd():
         for i in range(k):
             a = 6.2832 * (i + off) / k; p = Vector((rad * math.cos(a), rad * math.sin(a), 0))
             if ((p.xy - Vector((W/2 + 2.6, 0))).length < 9.5 or (p.xy - Vector((1.8, -17))).length < 1.8): continue
-            if SHOT not in AIR and (p.y > 6 or abs(p.x) > 34 or p.y < -46 or (p - cam).length < .9 and SHOT != 'fly' or SHOT == 'eye' and p.y < -26.6 and abs(p.x) < 6): continue
+            if SHOT not in AIR and (p.y > 6 and SHOT != 'fly' or abs(p.x) > 34 or p.y < -46 or (p - cam).length < .9 and SHOT != 'fly' or SHOT == 'eye' and p.y < -26.6 and abs(p.x) < 6): continue
             if SHOT == 'eye' and (p - cam).length < 2.2 and abs(p.x - cam.x) < .55: continue
             if SHOT == 'dua' and (p.y > hero.y + .4 and p.y < hero.y + 4.2 and -2.6 < p.x - hero.x < 1.9 or (p - hero).length < 1.1 or (p - cam).length < 1.5 or p.y < -21.6): continue
             if random.random() < .03: continue
@@ -155,7 +155,7 @@ def lights():
     def area(p, to, e, size, col):
         L = bpy.data.lights.new('a', 'AREA'); L.energy = e; L.size = size; L.color = col; o = bpy.data.objects.new('a', L); o.location = p; o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
     for i in range(8): a = 6.2832 * (i + .5) / 8; area((58 * math.cos(a), 58 * math.sin(a), 31), (0, 0, 1), 4200 if math.sin(a) > 0 else 1500, 4, (1, .89, .76))   # the floodlights on the roofs
-    if SHOT in AIR: area((0, -6, 95), (0, -6, 0), 60000, 40, (.93, .95, 1))   # lifts the white of the crowd
+    if SHOT in AIR: area((0, -6, 95), (0, -6, 0), 9000 if SHOT == 'over' else 17000, 40, (.93, .95, 1))   # lifts the white of the crowd
     if SHOT == 'fly': area((-16, -42, 14), (-5, -24, 1), 2600, 5, (1, .95, .88))
     if SHOT == 'dua': area((-9, -24.5, 5), (-5, -20, 1.2), 420, 2.5, (1, .95, .88))
     if SHOT == 'eye': area((-5, -31, 6), (0, -23, 1.3), 400, 3, (1, .95, .88))   # keeps the ihram white, not brown

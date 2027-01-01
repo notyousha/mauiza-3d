@@ -6,3 +6,7 @@ __pycache__/
 ref/*
 !ref/credits.txt
 vo/
+web/*.ttf
+web/*.jpg
+web/*.png
+_prayers.mjs
