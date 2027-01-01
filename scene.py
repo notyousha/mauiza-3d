@@ -126,33 +126,37 @@ def minaret(x, y, h=92):
         for a in range(4): L = bpy.data.lights.new('m', 'POINT'); L.energy = 2600; L.color = (1, .77, .5); L.shadow_soft_size = .6; o = bpy.data.objects.new('m', L); o.location = (x + r * math.cos(a * 1.5708 + .78), y + r * math.sin(a * 1.5708 + .78), z); C.objects.link(o)
 
 # --- worshippers: men in ihram from people.py, all in white, hands raised
+AIR = ('top', 'over'); LEN = dict(over=80, dua=116, fly=120, eye=64, top=132).get(SHOT, 90); ALIVE = []
 def crowd():
     import glob; hi, lo = [], []
     for p in sorted(glob.glob(os.path.join(HERE, 'men', 'man*.blend'))):
         with bpy.data.libraries.load(p) as (a, b): b.meshes = list(a.meshes)
         for e in b.meshes: (hi if e.name.endswith('-hi') else lo).append(e)
-    n = 0; cam = Vector((-5.9, -21.0, 0)) if SHOT == 'dua' else Vector((.15, -27.0, 0)); hero = Vector((-5, -20, 0)); rad = 14.6
-    if SHOT == 'dua': o = bpy.data.objects.new('hero', hi[0]); o.location = hero; o.rotation_euler.z = 0; C.objects.link(o)
+    n = 0; cam = Vector((-5.9, -21.0, 0)) if SHOT == 'dua' else Vector((-7, -28.5, 0)) if SHOT == 'fly' else Vector((.15, -27.0, 0)); hero = Vector((-5, -20, 0)); rad = 14.6
+    if SHOT == 'dua': o = bpy.data.objects.new('hero', hi[0]); o.location = hero; o.rotation_euler.z = 0; C.objects.link(o); ALIVE.append((o, o.rotation_euler.copy(), 1, 0, 1))
     while rad < 60:
         k = int(6.2832 * rad / .74); off = random.random()
         for i in range(k):
             a = 6.2832 * (i + off) / k; p = Vector((rad * math.cos(a), rad * math.sin(a), 0))
             if ((p.xy - Vector((W/2 + 2.6, 0))).length < 9.5 or (p.xy - Vector((1.8, -17))).length < 1.8): continue
-            if SHOT != 'top' and (p.y > 6 or abs(p.x) > 34 or p.y < -46 or (p - cam).length < .9 or p.y < -26.6 and abs(p.x) < 6): continue
+            if SHOT not in AIR and (p.y > 6 or abs(p.x) > 34 or p.y < -46 or (p - cam).length < .9 and SHOT != 'fly' or SHOT == 'eye' and p.y < -26.6 and abs(p.x) < 6): continue
             if SHOT == 'eye' and (p - cam).length < 2.2 and abs(p.x - cam.x) < .55: continue
             if SHOT == 'dua' and (p.y > hero.y + .4 and p.y < hero.y + 4.2 and -2.6 < p.x - hero.x < 1.9 or (p - hero).length < 1.1 or (p - cam).length < 1.5 or p.y < -21.6): continue
-            if random.random() < .015: continue
-            near = SHOT != 'top' and (p - cam).length < 11; e = random.choice(hi if near else lo); s = random.gauss(1.0, .03)
-            o = bpy.data.objects.new('m', e); o.scale = (s * random.uniform(.95, 1.06) , s * random.uniform(.96, 1.06), s); o.location = p + Vector((random.uniform(-.05, .05), random.uniform(-.07, .07), 0)); o.rotation_euler = (random.uniform(-.02, .04), random.uniform(-.015, .015), a + math.pi / 2 + random.uniform(-.09, .09)); C.objects.link(o); n += 1
+            if random.random() < .03: continue
+            near = SHOT not in AIR and (p - cam).length < 11; e = random.choice(hi if near else lo); s = random.gauss(1.0, .03)
+            o = bpy.data.objects.new('m', e); o.scale = (s * random.uniform(.95, 1.06) , s * random.uniform(.96, 1.06), s); o.location = p + Vector((random.gauss(0, .055), random.gauss(0, .085), 0)); o.rotation_euler = (random.uniform(-.02, .04), random.uniform(-.015, .015), a + math.pi / 2 + random.uniform(-.09, .09)); C.objects.link(o); n += 1
+            if near: ALIVE.append((o, o.rotation_euler.copy(), o.scale.z, random.uniform(0, 6.28), random.uniform(.8, 1.2)))
         rad += 1.22
     print('people', n)
 
 def lights():
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; n = w.node_tree.nodes; l = w.node_tree.links; b = n['Background']; g = n.new('ShaderNodeTexCoord'); s = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeValToRGB')
-    r.color_ramp.elements[0].color = (.030, .022, .026, 1); r.color_ramp.elements[1].color = (.0022, .003, .0062, 1); r.color_ramp.elements[1].position = .42; l.new(g.outputs['Generated'], s.inputs[0]); l.new(s.outputs['Z'], r.inputs[0]); l.new(r.outputs[0], b.inputs[0])
+    r.color_ramp.elements[0].color = (.040, .034, .052, 1); r.color_ramp.elements[1].color = (.0040, .0068, .019, 1); r.color_ramp.elements[1].position = .42; l.new(g.outputs['Generated'], s.inputs[0]); l.new(s.outputs['Z'], r.inputs[0]); l.new(r.outputs[0], b.inputs[0])
     def area(p, to, e, size, col):
         L = bpy.data.lights.new('a', 'AREA'); L.energy = e; L.size = size; L.color = col; o = bpy.data.objects.new('a', L); o.location = p; o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); C.objects.link(o)
     for i in range(8): a = 6.2832 * (i + .5) / 8; area((58 * math.cos(a), 58 * math.sin(a), 31), (0, 0, 1), 4200 if math.sin(a) > 0 else 1500, 4, (1, .89, .76))   # the floodlights on the roofs
+    if SHOT in AIR: area((0, -6, 95), (0, -6, 0), 60000, 40, (.93, .95, 1))   # lifts the white of the crowd
+    if SHOT == 'fly': area((-16, -42, 14), (-5, -24, 1), 2600, 5, (1, .95, .88))
     if SHOT == 'dua': area((-9, -24.5, 5), (-5, -20, 1.2), 420, 2.5, (1, .95, .88))
     if SHOT == 'eye': area((-5, -31, 6), (0, -23, 1.3), 400, 3, (1, .95, .88))   # keeps the ihram white, not brown
     def spot(p, to, e, deg, col):
@@ -165,16 +169,18 @@ def key(o, f, loc, rot=None, look=None):
     o.keyframe_insert('rotation_euler', frame=f)
 def camera():
     d = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', d); C.objects.link(c); S.camera = c; d.sensor_fit = 'VERTICAL'; d.sensor_height = 36; d.dof.use_dof = True
-    if SHOT == 'top': d.lens = 30; d.dof.use_dof = False; key(c, 0, (6, -58, 47), look=(0, 0, 4)); key(c, 90, (1, -44, 19), look=(0, 0, 6))
+    if SHOT == 'over': d.lens = 30; d.dof.use_dof = False; key(c, 0, (4, -26, 80), look=(0, -2, 0)); key(c, LEN, (-3, -22, 64), look=(0, -1, 0))
+    elif SHOT == 'fly': d.lens = 26; d.dof.use_dof = False; key(c, 0, (-11, -36, 7.5), look=(-.5, -5, 7)); key(c, LEN, (-5.5, -25, 3.4), look=(0, -5, 6.6))
+    elif SHOT in AIR: d.lens = 30; d.dof.use_dof = False; key(c, 0, (6, -58, 47), look=(0, 0, 4)); key(c, LEN, (1, -44, 19), look=(0, 0, 6))
     elif SHOT == 'dua':                                  # beside one man: his hands sharp, the Kaaba soft behind
         d.lens = 28; d.dof.aperture_fstop = 1.6; d.dof.focus_distance = 1.5
-        for f, x, y, z, b, e in ((0, -1.12, -.98, 1.40, 35, 9), (90, -1.0, -.86, 1.46, 35, 11)): key(c, f, (-5 + x, -20 + y, z), look=(-5 + x + math.sin(math.radians(b)), -20 + y + math.cos(math.radians(b)), z + math.tan(math.radians(e))))
+        for f, x, y, z, b, e in ((0, -1.12, -.98, 1.40, 35, 9), (LEN, -1.0, -.86, 1.46, 35, 11)): key(c, f, (-5 + x, -20 + y, z), look=(-5 + x + math.sin(math.radians(b)), -20 + y + math.cos(math.radians(b)), z + math.tan(math.radians(e))))
     else:
-        d.lens = 32; d.dof.aperture_fstop = .9; key(c, 0, (.15, -27.2, 1.86), look=(-.1, -5, 5.0)); key(c, 90, (.12, -26.8, 1.88), look=(-.1, -5, 5.3)); d.dof.focus_distance = 1.7; d.dof.keyframe_insert('focus_distance', frame=0); d.dof.focus_distance = 21; d.dof.keyframe_insert('focus_distance', frame=45)
+        d.lens = 32; d.dof.aperture_fstop = .9; key(c, 0, (.15, -27.2, 1.86), look=(-.1, -5, 5.0)); key(c, LEN, (.12, -26.8, 1.88), look=(-.1, -5, 5.3)); d.dof.focus_distance = 1.7; d.dof.keyframe_insert('focus_distance', frame=0); d.dof.focus_distance = 21; d.dof.keyframe_insert('focus_distance', frame=45)
 
 mesh('floor', [(-130, -130, 0), (130, -130, 0), (130, 130, 0), (-130, 130, 0)], [(0, 1, 2, 3)], 'marble')
 kaaba(); arcades(); crowd(); lights(); camera()
 for a in (38, 62, 118, 142, 215, 325): minaret(88 * math.cos(math.radians(a)), 88 * math.sin(math.radians(a)))
 R = S.render; R.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = SPP; S.cycles.use_adaptive_sampling = True; S.cycles.adaptive_threshold = .03; S.cycles.use_denoising = True; S.cycles.max_bounces = 5; S.cycles.diffuse_bounces = 2; S.cycles.glossy_bounces = 3; S.cycles.sample_clamp_indirect = 4; S.cycles.use_light_tree = True
-R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = 1080, 1920, PC, 30; R.use_persistent_data = True; R.use_motion_blur = SHOT == 'top'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - High Contrast'; S.view_settings.exposure = -.1; R.image_settings.file_format = 'PNG'
-for fr in range(F0, F1 + 1): S.frame_set(fr); R.filepath = os.path.join(HERE, 'out', f'{SHOT}-{fr:04d}.png'); bpy.ops.render.render(write_still=True)
+R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = 1080, 1920, PC, 30; R.use_persistent_data = True; R.use_motion_blur = SHOT in AIR; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - High Contrast'; S.view_settings.exposure = -.1; R.image_settings.file_format = 'PNG'
+for fr in range(F0, F1 + 1): S.frame_set(fr); [(setattr(o, 'rotation_euler', (e[0] + .007 * math.sin(fr * .045 * v + p), e[1] + .006 * math.sin(fr * .037 * v + 2 * p), e[2] + .012 * math.sin(fr * .03 * v + 3 * p))), setattr(o.scale, 'z', z * (1 + .0022 * math.sin(fr * .05 * v + p)))) for o, e, z, p, v in ALIVE]; R.filepath = os.path.join(HERE, 'out', f'{SHOT}-{fr:04d}.png'); bpy.ops.render.render(write_still=True)

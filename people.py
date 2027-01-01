@@ -49,11 +49,16 @@ for p in d.polygons:
     p.use_smooth = True; p.material_index = 0
 def hairy(c):                                            # above 0 inside the hair, below 0 on the skin; it fades over 1.5 cm
     x = abs(c.x); return min(c.z - top + .205 * U, .095 * U - x, max(c.y - hy - .012, c.z - top + .055 * U), (c.y - hy) * .9 + c.z - top + .15 * U, max(.068 * U - x, c.z - top + .10 * U))
+if seed in (3, 5, 6, 8):
+    from mathutils import noise
+    N = [v.normal.copy() for v in d.vertices]
+    for v, n in zip(d.vertices, N):
+        m = max(0, min(1, .2 + hairy(v.co) / .02)); v.co += n * m * (.011 + .006 * noise.noise(v.co * 60)) if m > .2 else Vector()
 q = d.attributes.new('hair', 'FLOAT', 'POINT'); q.data.foreach_set('value', [max(0, min(1, .5 + hairy(v.co) / .015)) for v in d.vertices])
 nt = skin.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); at_ = nt.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'hair'; mx = nt.nodes.new('ShaderNodeMixRGB'); b0 = bs.inputs['Base Color']
 if b0.links: nt.links.new(b0.links[0].from_socket, mx.inputs[1])
 else: mx.inputs[1].default_value = b0.default_value
-mx.inputs[2].default_value = (*(tuple(.05 + .25 * c for c in sk) if seed % 3 else (.02, .017, .015)), 1); nt.links.new(at_.outputs['Fac'], mx.inputs[0]); nt.links.new(mx.outputs[0], b0)
+mx.inputs[2].default_value = (*((.016, .013, .011) if seed in (3, 5, 6, 8) else tuple(.05 + .25 * c for c in sk)), 1); nt.links.new(at_.outputs['Fac'], mx.inputs[0]); nt.links.new(mx.outputs[0], b0)
 sh = [v.co for v in d.vertices if 1.36 * U < v.co.z < 1.44 * U and abs(v.co.x) < .3]; nk = [v.co for v in d.vertices if 1.47 * U < v.co.z < 1.51 * U and abs(v.co.x) < .1]; ny = sum(v.y for v in nk) / max(1, len(nk)); print('neck y', ny)
 body.modifiers.new('c', 'COLLISION'); body.collision.thickness_outer = .006; body.collision.cloth_friction = 25
 def sheet(name, rows, cols, fn, pin, closed=False):
@@ -119,7 +124,7 @@ def shoulder(x): h = B.ray_cast(Vector((x, sc.y + .01, 2)), Vector((0, 0, -1)), 
 for k in range(rows):
     t = k / (rows - 1); last = .07 * U
     for q in range(cols):
-        c = q / (cols - 1); x = side * (.055 + .012 * math.sin(t * 5 + f[0]) + c * wd * (.72 + .28 * t)) * U; pl = .013 + .013 * (.5 + .5 * math.sin(c * 17 + f[2] + t * 1.5)) + .008 * math.sin(c * 29 + f[3])
+        c = q / (cols - 1); x = side * (.055 + .012 * math.sin(t * 5 + f[0]) + c * wd * (.72 + .28 * t)) * U; pl = .013 + .013 * (.5 + .5 * math.sin(c * 17 + f[2] + t * 1.5)) + .008 * math.sin(c * 29 + f[3]); pl = .003 + pl * min(1, c * 7, (1 - c) * 7)   # the edges lie on the cloth below
         if t < .22: y = sc.y - .11 * U + t / .22 * .20 * U; h = B.ray_cast(Vector((x, y, 2)), Vector((0, 0, -1)), 1.4)[0]; p = Vector((x, y, (h.z if h else shoulder(x)) + pl))
         else:
             z = shoulder(x) - .035 * U - (t - .22) / .78 * ln * U; h = B.ray_cast(Vector((x, sc.y + 1, z)), Vector((0, -1, 0)), 1.2)[0]; y = (h.y if h else sc.y + .15) + pl; pv = V[(k - 1) * cols + q]; y = max(y, pv[1] - .004); p = Vector((x, y, z))
