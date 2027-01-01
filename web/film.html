@@ -7,21 +7,23 @@
 #pan{background:radial-gradient(900px 900px at 50% 34%,#5a1024,#2a0711 55%,#0d0306)}
 #arch{position:absolute;left:240px;top:280px;width:600px;height:720px;border-radius:300px 300px 26px 26px;overflow:hidden;box-shadow:0 0 0 3px #e9c479,0 0 0 15px #2c0812,0 0 0 17px #e9c47966,0 30px 90px #000a}#arch img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 #ar{top:1030px;font:400 62px/112px Q;direction:rtl}#en{top:1152px;font:400 66px/80px D}#ur{top:1318px;white-space:nowrap;font:400 40px/100px N;direction:rtl}
-.w{color:#fbf3e666;white-space:nowrap}.w.p{color:#fbf3e6}.w.on{color:#ffe2a0;text-shadow:0 0 26px #ffc55ccc,0 0 60px #ffb03c88}
+.w{color:#fbf3e666;white-space:nowrap}.wrap .w{white-space:normal}.w.p{color:#fbf3e6}.w.on{color:#ffe2a0;text-shadow:0 0 26px #ffc55ccc,0 0 60px #ffb03c88}
 #note{top:1446px;font:500 24px F5;color:#fbf3e699}
 .chip{position:absolute;top:170px;height:74px;border-radius:37px;font:600 34px/72px F6;text-align:center;width:220px;border:2px solid #e9c47955}
 #end{background:radial-gradient(900px 1000px at 50% 40%,#5a1024,#26060f 55%,#0b0305)}#sun{background:radial-gradient(circle at 50% 42%,#fff3d2,#f6c56a 30%,#b8742a88 55%,#0000 78%)}
 </style><body><img class=f id=bg><div class=f id=top></div><div id=caps></div>
-<div class=f id=pan><div class=chip id=c1 style="left:305px">English</div><div class=chip id=c2 style="left:555px;font:400 34px/66px N">اردو</div><div id=arch><img id=sh></div><div class=c id=ar></div><div class=c id=en></div><div class=c id=ur></div><div class=c id=note>AI-generated translation. Not scholar-reviewed.</div></div>
+<div class=f id=pan><div class=chip id=c1 style="left:305px">English</div><div class=chip id=c2 style="left:555px;font:400 34px/66px N">اردو</div><div id=arch><img id=sh></div><div class=c id=ar></div><div class=c id=en></div><div class=c id=ur></div></div>
 <div class=f id=end><img id=mk src=mark.png style="position:absolute;left:370px;top:430px;width:340px"><div class=c id=e1 style="top:705px;font:400 124px/1 D;color:#f2cf86">Al Mau’iza</div><div class=c id=e2 dir=rtl style="top:835px;font:600 74px/1.5 C;color:#f2cf86">المَوْعِظَة</div><div class=c id=e3 style="top:1030px;font:600 68px F6">Completely free</div><div class=c id=e4 style="top:1135px;font:500 46px F5">Coming soon, In sha Allah</div><div class=c id=e5 style="top:1215px;font:500 34px F5;color:#fbf3e6aa">almauiza.app</div></div>
 <div class=f id=sun></div><script>
 const $=i=>document.getElementById(i),cl=x=>Math.max(0,Math.min(1,x)),ez=x=>1-(1-cl(x))**3,ss=x=>(x=cl(x),x*x*(3-2*x))
-const SH=[['over',98],['dua',107],['fly',110],['eye',66],['top',131]],FPS=30,P0=512/30,S0=21.2,END=28.95,LEN=34
+const SH=[['over',98],['dua',107],['fly',110],['eye',66],['top',131]],FPS=30,P0=512/30,S0=21.2,END=38.9,LEN=44
 const CAP=[[0,1.62,'What are you saying<br><i>Aameen</i> to?'],[1.65,2.45,'You said'],[2.45,3.27,'You said<br><i>Aameen.</i>'],[3.4,4.15,'But do you know'],[4.15,4.9,'what you just asked'],[4.9,6.83,'what you just asked<br><i>Allah</i> for?'],[6.98,7.66,'Imagine.'],[7.66,9.46,'The twenty-seventh<br>night'],[9.46,10.5,'The twenty-seventh<br>night of <i>Ramadan.</i>'],[10.6,11.14,'You’re standing'],[11.14,12.7,'You’re standing<br>in front of the <i>Kaaba.</i>'],[12.74,14.5,'And thousands of<br>voices say…'],[14.5,17.0,'<i>Aameen.</i>']]
 $('caps').innerHTML=CAP.map((c,i)=>`<div class="c cap" id=k${i}>${c[2]}</div>`).join('')
-const T={22:195.99,23:196.87,24:197.47,25:198.73,26:199.73,27:200.25,28:200.81,29:201.81,30:203.23}
+const T={22:195.99,23:196.87,24:197.47,25:198.73,26:199.73,27:200.25,28:200.81,29:201.81,30:203.23,31:204.87,32:205.77,33:206.21,34:206.85,35:207.25,36:207.65,37:208.79,38:209.41,39:210.05,40:211.33,41:212.45,42:213.29}
 const PG=[{f:22,l:24,ar:[['وارحم',22],['اللهم',23],['موتانا.',24]],en:[['And have mercy,',22],['O Allah,',23],['on our dead.',24]],ur:[['اور',22],['اے اللہ!',23],['ہمارے مُردوں پر',24],['رحم فرما۔',22]]},
-{f:25,l:29,ar:[['اللهم',25],['خص',26],['منهم',27],['الآباء',28],['والأمهات.',29]],en:[['O Allah,',25],['single out',26],['among them',27],['our fathers',28],['and mothers.',29]],ur:[['اے اللہ!',25],['ان میں سے',27],['ہمارے باپوں',28],['اور ماؤں کو',29],['خاص فرما۔',26]]}]
+{f:25,l:29,ar:[['اللهم',25],['خص',26],['منهم',27],['الآباء',28],['والأمهات.',29]],en:[['O Allah,',25],['single out',26],['among them',27],['our fathers',28],['and mothers.',29]],ur:[['اے اللہ!',25],['ان میں سے',27],['ہمارے باپوں',28],['اور ماؤں کو',29],['خاص فرما۔',26]]},
+{f:30,ar:[['اللهم',30],['ارحمنا',31],['إذا',32],['صرنا',33],['إلى',34],['ما',35],['صاروا',36],['إليه،',37]],en:[['O Allah,',30],['have mercy on us',31],['when',32],['we come',33],['to what',34,36],['they have come to,',36,38]],ur:[['اے اللہ!',30],['ہم پر رحم فرما',31],['جب',32],['ہم اس حال کو پہنچیں',33,35],['جس کو',35],['وہ پہنچے،',36,38]]},
+{f:38,ar:[['تحت',38],['الجنادل',39],['والتراب',40],['وحدنا.',41]],en:[['beneath',38],['the stones',39],['and the soil,',40],['alone.',41]],ur:[['پتھروں',39],['اور مٹی کے',40],['نیچے،',38],['اکیلے۔',41]]}]
 const op=(e,o)=>{e.style.opacity=o;e.style.visibility=o>0?'visible':'hidden'}
 let pg=-1;async function seek(t){let n=Math.round(t*FPS),src=null
  for(const[s,l]of SH){if(n<l){src=`../out/j/${s}-${String(n).padStart(4,'0')}.jpg`;break}n-=l}
@@ -29,12 +31,12 @@ let pg=-1;async function seek(t){let n=Math.round(t*FPS),src=null
  if(src)await load($('bg'),src);op($('bg'),src?1:0);op($('top'),src?1:0)
  CAP.forEach((c,i)=>{const grow=i&&CAP[i-1][1]===c[0]&&c[2].startsWith(CAP[i-1][2]),e=$('k'+i);op(e,t>=c[0]&&t<c[1]?(i==0||grow?1:ez((t-c[0])/.22)):0);e.style.transform=i&&!grow?`translateY(${18*(1-ez((t-c[0])/.3))}px)`:''})
  const pan=t>=P0&&t<END+.3;op($('pan'),pan?1:0)
- if(pan){const live=t>=S0,k=live?Math.min(190,1+Math.floor((t-S0)*25)):1;await load($('sh'),`y/${String(k).padStart(3,'0')}.jpg`)
+ if(pan){const live=t>=S0,k=live?Math.min(442,1+Math.floor((t-S0)*25)):1;await load($('sh'),`y/${String(k).padStart(3,'0')}.jpg`)
   $('sh').style.filter=`brightness(${.42+.58*ss((t-S0+.35)/.5)})`;$('arch').style.transform=`translateY(${50*(1-ez((t-P0)/.8))}px)`
-  const ft=195.6+(t-S0),p=ft<T[25]-.12?0:1,g=PG[p];if(p!==pg){pg=p;for(const l of['ar','en','ur'])$(l).innerHTML=g[l].map(w=>`<span class=w data-k=${w[1]}>${w[0]}</span>`).join(' ')}
-  const a=ez(p?(ft-T[25]+.12)/.25:(t-P0-.25)/.7);for(const l of['ar','en','ur'])op($(l),a)
-  document.querySelectorAll('.w').forEach(w=>{const k=+w.dataset.k;w.className='w'+(live&&ft>=T[k]?(ft<T[k+1]?' on':' p'):'')})
-  op($('note'),ez((t-P0-.5)/.5));[['c1',19.65],['c2',20.7]].forEach(([c,s])=>{const o=ss((t-s+.05)/.2);$(c).style.background=`rgba(242,207,134,${o*.95})`;$(c).style.color=o>.5?'#2a0711':'#fbf3e6'})}
+  const ft=195.6+(t-S0),p=Math.max(0,PG.findLastIndex(x=>ft>=T[x.f]-.12)),g=PG[p];if(p!==pg){pg=p;$('en').style.fontSize=p==2?'56px':'';$('en').className=p==2?'c wrap':'c';for(const l of['ar','en','ur'])$(l).innerHTML=g[l].map(w=>`<span class=w data-k=${w[1]} data-e=${w[2]||w[1]+1}>${w[0]}</span>`).join(' ')}
+  const a=ez(p?(ft-T[PG[p].f]+.12)/.25:(t-P0-.25)/.7);for(const l of['ar','en','ur'])op($(l),a)
+  document.querySelectorAll('.w').forEach(w=>{const k=+w.dataset.k;w.className='w'+(live&&ft>=T[k]?(ft<T[+w.dataset.e]?' on':' p'):'')})
+  ;[['c1',19.65],['c2',20.7]].forEach(([c,s])=>{const o=ss((t-s+.05)/.2);$(c).style.background=`rgba(242,207,134,${o*.95})`;$(c).style.color=o>.5?'#2a0711':'#fbf3e6'})}
  op($('end'),ss((t-END)/.35));[['mk',0],['e1',.15],['e2',.3],['e3',1.25],['e4',2.55],['e5',2.9]].forEach(([e,d])=>{const o=ez((t-END-.1-d)/.5);op($(e),o);$(e).style.transform=`translateY(${26*(1-o)}px)`})
  const q=(t-P0)/.42;op($('sun'),Math.max(0,1-Math.abs(q))*.95);$('sun').style.transform=`scale(${1+.6*cl(q/2+.5)})`}
 document.fonts.load('10px D').then(()=>Promise.all(['F5','F6','Q','N','C'].map(f=>document.fonts.load('10px '+f,'اAب')))).then(()=>document.documentElement.dataset.ready=1)
