@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "web/film.html"
+        ],
+        "createdAt": "2027-01-01T00:40:17.072Z",
+        "reason": "Claude: false positive, the script sets both img sources for every video frame; checked in rendered stills"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "web/film.html"
+        ],
+        "createdAt": "2027-01-01T00:40:18.185Z",
+        "reason": "Claude: intentional, the glow marks the word being spoken, as the brief asks (light becomes the highlight)"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "web/film.html"
+        ],
+        "createdAt": "2027-01-01T00:40:19.326Z",
+        "reason": "Claude: intentional, burgundy and gold video backdrop matching the previous reel"
+      }
+    ]
+  }
+}

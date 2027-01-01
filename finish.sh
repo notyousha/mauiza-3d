@@ -7,4 +7,4 @@ for f in glob.glob('dl/*/*.png'): Image.open(f).convert('RGB').resize((1080,1920
 for s,l in (('over',98),('dua',107),('fly',110),('eye',66),('top',131)): m=[n for n in range(l) if not os.path.exists(f'out/j/{s}-{n:04d}.jpg')]; print(s,l,'missing',m)
 P
 rm -rf dl; python film.py part 0 512; printf "file q00000.mp4\nfile q00512.mp4\n" > out/list.txt
-"$FF" -v error -y -f concat -safe 0 -i out/list.txt -i out/mix.wav -map 0:v -map 1:a -af loudnorm=I=-14.5:TP=-1.5:LRA=11 -ar 48000 -c:v libx264 -preset medium -crf 16 -maxrate 20M -bufsize 30M -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 256k -t 34 -movflags +faststart out/reel.mp4; ls -la out/reel.mp4
+bash join.sh; ls -la out/reel.mp4
