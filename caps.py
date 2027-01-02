@@ -22,15 +22,15 @@ def place(cv,im,cx,y,a,dy=0,k=1):
 # when, until, headline (lines), under it, small print
 en=[(.35,2.0,["You asked us when."],None,None),(2.75,3.75,["We have an answer."],None,None),(5.0,7.35,["Decades of Ramadan."],"Makkah and Madinah, year by year",None),(7.9,9.95,["Every ayah blooms."],"One petal for every ayah",None),
 (10.35,12.28,["One ayah."],"Makkah · Ramadan 1422",None),(12.34,14.75,["Up to 38 recordings."],"Makkah · Ramadan 1441",None),(15.0,16.5,["Recognize the voice."],"On-device recognition · Beta",None),(16.95,18.5,["It follows your recitation."],"Beta",None),
-(18.8,20.95,["Stuck? Meet Fath."],"1 word, then 3, then more · Beta",None),(21.2,22.65,["Memorize with confidence."],None,None),(23.3,25.1,["Your Qur’an. Your way."],"Colours · Tajweed · Word meanings",None),(25.9,27.6,["Even offline."],None,"Needs setup, a 48 MB download and saved recitations."),
-(28.1,31.3,["Follow the meaning."],"2,872 khutbahs · 266 du’as","Selected recordings. AI-generated translations, not scholar-reviewed."),(32.3,33.55,["Completely free."],None,None)]
+(18.8,20.95,["Stuck? Meet Fath."],"1 word, then 3, then more · Beta",None),(21.2,22.65,["Memorize with confidence."],None,None),(23.3,25.1,["Your Qur’an. Your way."],"Colours · Tajweed · Word meanings",None),(25.9,27.6,["Even offline."],None,"Needs setup, a 48 MB download\nand saved recitations."),
+(28.1,31.3,["Follow the meaning."],"2,872 khutbahs · 266 du’as","Selected recordings. AI-generated translations,\nnot scholar-reviewed."),(32.3,33.55,["Completely free."],None,None)]
 ar=[(.35,2.0,["سألتمونا: متى؟"],None,None),(2.75,3.75,["لدينا الجواب"],None,None),(5.0,7.35,["عقود من تلاوات رمضان"],"مكة والمدينة، سنةً بعد سنة",None),(7.9,9.95,["مع كل آية تتفتّح بتلة"],"لكل آية بتلة",None),
 (10.35,12.28,["آية واحدة"],"مكة · رمضان ١٤٢٢",None),(12.34,14.75,["بما يصل إلى ٣٨ تسجيلًا"],"مكة · رمضان ١٤٤١",None),(15.0,16.5,["تعرّف على القارئ"],"على جهازك · تجريبي",None),(16.95,18.5,["يتابع تلاوتك"],"تجريبي",None),
 (18.8,20.95,["توقفت؟ تعرّف على الفتح"],"كلمة، ثم ثلاث، ثم أكثر · تجريبي",None),(21.2,22.65,["احفظ بثقة"],None,None),(23.3,25.1,["قرآنك بطريقتك"],"الألوان · التجويد · معاني الكلمات",None),(25.9,27.6,["حتى دون إنترنت"],None,"يتطلب إعدادًا أوليًا وتنزيل ٤٨ م.ب وتلاوات محفوظة."),
 (28.1,31.3,["تابع الخطبة كلمةً بكلمة"],"٢٬٨٧٢ خطبة · ٢٦٦ دعاءً","تتبع الكلمات متاح في تسجيلات مختارة."),(32.3,33.55,["مجاني بالكامل"],None,None)]
 C=ar if AR else en
-FIN=([(37.95,["٧ يناير ٢٠٢٧"],124,GO),(38.35,["الخميس · الساعة ١٢ ظهرًا"],56,IV),(38.6,["بتوقيت شرق أمريكا"],44,IV),(39.5,["الإطلاق على Google Play"],60,IV),(40.3,["موعد App Store يُعلن قريبًا بإذن الله"],36,'#E2C9B0')] if AR else
-[(37.95,["JANUARY 7, 2027"],118,GO),(38.35,["Thursday · 12:00 PM EST"],58,IV),(39.5,["Launching on Google Play"],60,IV),(40.3,["Apple App Store announcement coming soon"],36,'#E2C9B0')])
+FIN=([(37.95,["٧ يناير ٢٠٢٧"],124,GO),(38.35,["الخميس · الساعة ١٢ ظهرًا"],56,IV),(38.6,["بتوقيت شرق أمريكا"],44,IV),(39.5,["الإطلاق على Google Play"],60,IV),(40.3,["وسيُعلن عن موعد إطلاق التطبيق على App Store قريبًا بإذن الله"],42,'#E2C9B0')] if AR else
+[(37.95,["JANUARY 7, 2027"],118,GO),(38.35,["Thursday · 12:00 PM EST"],58,IV),(39.5,["Launching on Google Play"],60,IV),(40.3,["Apple App Store announcement coming soon"],44,'#E2C9B0')])
 def frame(n):
     t=n/30;cv=Image.new('RGBA',(W,H),'#00000000')
     for a,b,h,sub,sm in C:
@@ -41,7 +41,7 @@ def frame(n):
             while fn(HEAD,px).getlength(s,**(dict(direction='rtl',language='ar') if AR else {}))>930*S:px-=3
             e=ez((t-a)/.5);y=(262 if t<32 else 300) if t>2.1 else 250;y=1400 if 32.2<t<33.8 else y;place(cv,line(s,HEAD,px,c,AR,sc*1.1),540,y-(18 if AR else 0),min(1,(t-a)/.22)*out,(1-e)*46-(1-out)*20,.94+.06*e)
         if sub:e=ez((t-a-.14)/.5);place(cv,line(sub,BODY,42,(BU if dark else GO),AR,sc),540,384,min(1,max(0,(t-a-.14)/.25))*out,(1-e)*34)
-        if sm:place(cv,line(sm,BODY,29,IV,AR,1.8),540,1530,min(1,max(0,(t-a-.2)/.3))*out*.95)
+        for i,x in enumerate(sm.split('\n') if sm else ()):place(cv,line(x,BODY,36,IV,AR,1.8),540,1470+i*50,min(1,max(0,(t-a-.2)/.3))*out*.95)
     if t>=37.9:
         y=880
         for a,s,px,c in FIN:
