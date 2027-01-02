@@ -147,7 +147,7 @@ for i, y in enumerate(YEARS):
 goldwall = solid(rr(9, 15, 1.4), .4, .15, GOLD); bars = [solid(rr(.24, 1, .119, 8), .24, .11, GOLD) for _ in range(25)]
 ORB = tinted('orb', '#FFE2B0'); VAL.append((ORB[1], 'default_value')); mic = group('mic')
 bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=1.7, rotation=(pi/2, 0, 0)); orb = bpy.context.object; bpy.ops.object.transform_apply(location=False, rotation=True, scale=False); bpy.ops.object.shade_smooth(); orb.parent = mic; orb.data.materials.append(ORB[0])
-heart_ = ball(.52, glow('heart', '#FFC766', k=2.2), mic, (0, 0, 0)); orb.shape_key_add(name='b'); SK = orb.shape_key_add(name='mic')
+heart_ = ball(.56, GOLD, mic, (0, 0, 0)); orb.shape_key_add(name='b'); SK = orb.shape_key_add(name='mic')
 for i, v in enumerate(orb.data.vertices): x, y, z = v.co; f = max(-1, min(1, y/.35)); SK.data[i].co = (x*.62, y*.62+f*1.05, z*.62)
 VAL.append((SK, 'value')); stand = group('stand', parent=mic)
 tube([(cos(pi+pi*i/40)*1.62, sin(pi+pi*i/40)*1.62-.55) for i in range(41)], .10, GOLD, stand); tube([(0, -2.17), (0, -3.2)], .10, GOLD, stand); solid(rr(2.1, .22, .1), .5, .09, GOLD, stand).location.y = -3.25
@@ -218,7 +218,7 @@ def state(t):
     # 3 the phone, for the whole journey: place, turn, size
     gy = on_screen(.5, POS['dome'])[1]; gs = 6.9/PW
     Y = lambda k, top=3.75: top-PH*k/2          # a phone of size k whose head stands at `top`
-    P = K(t, (3.6, (0, .15-gy*gs, -1.6)), (3.9, (0, .15-gy*gs, -1.4)), (4.75, (0, -gy*5.2, -1), 'e'), (5.8, (0, Y(1.16), 0), 'o'), (7.5, (0, Y(1.16), 0)), (8.2, (0, -2.6, -12)), (10.2, (0, -2.6, -12)), (10.24, (0, Y(1.1), -2), 'l'), (14.4, (0, Y(1.16), 0)), (16.3, (0, Y(1.16), 0)),
+    P = K(t, (3.6, (0, .15-gy*gs, -1.6)), (3.9, (0, .15-gy*gs, -1.4)), (4.75, (0, -gy*5.2, -1), 'e'), (5.8, (0, Y(1.16), 0), 'o'), (7.5, (0, Y(1.16), 0)), (8.05, (0, -4, -7)), (8.6, (0, -30, -12), 'i'), (10.2, (0, -30, -12)), (10.24, (0, Y(1.1), -2), 'l'), (14.4, (0, Y(1.16), 0)), (16.3, (0, Y(1.16), 0)),
           (17.0, (0, Y(1.0), .8)), (18.5, (0, Y(1.0), .8)), (19.2, (-1.75, Y(1.05), -1.5)), (20.9, (-1.75, Y(1.05), -1.5)), (21.4, (0, Y(1.16), 0)), (23.0, (0, Y(1.16), 0)), (23.05, (0, Y(.90), .8), 'l'), (25.2, (0, Y(.90), .8)), (25.7, (0, Y(.92), -1)), (27.4, (0, Y(.92), -1)), (28.0, (0, Y(1.2), .6), 'o'), (31.1, (0, Y(1.24), .6)), (31.9, (0, -24, -8), 'i'))
     R = K(t, (4.75, (0, 0, 0)), (5.5, (-6, 12, -2)), (6.4, (-2, 4, 0)), (7.5, (0, -5, 0)), (8.2, (-14, 0, 0)), (10.2, (-10, 0, 0)), (10.24, (-4, -9, 1), 'l'), (13.8, (-2, 7, 0)), (14.6, (-2, -6, 0)), (16.3, (-2, 5, 0)), (17.0, (-4, -4, 0)), (18.5, (0, 4, 0)), (19.2, (-3, 24, 1)), (20.9, (-3, 19, 1)), (21.4, (-3, 0, 0)), (22.6, (0, -5, 0)), (23.05, (0, 0, 0), 'l'), (25.2, (0, 0, 0)), (25.7, (-4, 9, 0)), (27.4, (-4, -6, 0)), (28.0, (-3, -6, 0), 'o'), (31.1, (0, 5, 0)), (31.9, (-50, 20, 0), 'i'))
     S = K(t, (3.6, gs), (3.9, gs*1.03), (4.75, 5.2, 'e'), (5.8, 1.16, 'o'), (7.5, 1.16), (8.2, 1.0), (10.2, 1.0), (10.24, 1.1, 'l'), (14.4, 1.16), (16.3, 1.16), (17.0, 1.0), (18.5, 1.0), (19.2, 1.05), (20.9, 1.05), (21.4, 1.16), (23.0, 1.16), (23.05, .90, 'l'), (25.2, .90), (25.7, .92), (27.4, .92), (28.0, 1.2, 'o'), (31.1, 1.24), (31.9, .5, 'i'))
@@ -236,7 +236,7 @@ def state(t):
     # 5 back through the years
     put(goldwall, (0, 0, K(t, (10.2, 16), (10.9, 40, 'i'))), (0, K(t, (10.2, 0), (10.9, 40)), 0), 1, 10.24 <= t < 10.9)
     for i, g in enumerate(plates):
-        u = (t-10.2)/3.3; z = -44+i*-7+u*100; side = -1 if i % 2 else 1; near = max(0, min(1, (z+8)/20)); put(g, (side*(1.0+2.6*near), (2.0 if i % 3 else -3.0)*(1+.5*near), z), (0, -side*(6+26*near), side*2), 1, 10.2 <= t < 13.9 and z < 30)
+        u = (t-10.2)/3.3; z = -44+i*-7+u*100; side = -1 if i % 2 else 1; near = max(0, min(1, (z+26)/26)); near = near*near*(3-2*near); put(g, (side*(1.4+4.7*near), (.9 if i % 4 < 2 else -4.6)*(1-.35*near), z), (0, -side*(6+24*near), side*2), 1, 10.2 <= t < 13.9 and z < 30)
     # 6 the voice itself, drawn from the recording that is heard; then a ring, then one ball
     lv = LV[max(0, min(len(LV)-1, int(t*30)))]; n = len(bars); w = K(t, (13.75, 0), (14.15, 1)); v = K(t, (14.1, 0), (14.42, 1))
     for i, o in enumerate(bars):
