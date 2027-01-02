@@ -156,7 +156,7 @@ for k in range(4): o = tube([(cos(a*pi/40)*1.07, sin(a*pi/40)*1.07) for a in ran
 # ---------------------------------------------------------------- 8 Fath's three prompts, 9 the lines kept hidden, the page that turns
 pill = [group(f'pill{i}') for i in range(3)]; pill_l = []
 for i, g in enumerate(pill): solid(rr(5.3, 1.55, .76, 24), .8, .36, BLUE, g, res=12); tube(rr(5.3, 1.55, .76, 24), .035, GOLD, g, .12, True); pill_l.append(decal(f'{LANG}-f{i}', .84, g, (0, 0, .46), 1, 4.4))
-page = group('page'); pv = [(x/20*26-13, y*26-13, 2.2*sin(x/20*pi)) for x in range(21) for y in (0, 1)]; pm_ = bpy.data.meshes.new('page'); pm_.from_pydata(pv, [], [(2*i, 2*i+2, 2*i+3, 2*i+1) for i in range(20)]); pm_.materials.append(IVORY); po = link(bpy.data.objects.new('page', pm_)); po.parent = page
+page = group('page'); pv = [(x/20*26-13, y*26-13, 2.2*sin(x/20*pi)) for x in range(21) for y in (0, 1)]; pm_ = bpy.data.meshes.new('page'); pm_.from_pydata(pv, [], [(2*i, 2*i+2, 2*i+3, 2*i+1) for i in range(20)]); pm_.materials.append(prin('leaf', '#A99C86', .8)); po = link(bpy.data.objects.new('page', pm_)); po.parent = page
 for p in pm_.polygons: p.use_smooth = True
 
 # ---------------------------------------------------------------- 10 the reader's own page, 11 offline
@@ -234,13 +234,13 @@ def state(t):
         o.location = (x0*(1-e)+c[0]*e, (y0+1.6)*(1-e)+c[1]*e, .4*(1-e)+c[2]*e+1.8*lift); o.scale = (max(.02, .10+.90*e),)*3; o.rotation_euler = (sin(am)*b, -cos(am)*b, 0); g = K(t, (8.45+i*.038, 0), (8.62+i*.038, 1)); o.color = (g, g, g, 1); ANIM[o.name] = o
     put(core, None, None, K(t, (8.1, .01), (8.6, 1, 'b')), 8.1 <= t < 10.26)
     # 5 back through the years
-    put(goldwall, (0, 0, K(t, (10.2, 16), (10.9, 40, 'i'))), (0, K(t, (10.2, 0), (10.9, 40)), 0), 1, 10.24 <= t < 10.9)
+    put(goldwall, (0, 0, K(t, (10.2, 16), (10.9, 40, 'i'))), (K(t, (10.2, 34), (10.9, 20)), K(t, (10.2, 30), (10.9, 60)), 0), 1, 10.24 <= t < 10.9)
     for i, g in enumerate(plates):
         u = (t-10.2)/3.3; z = -44+i*-7+u*100; side = -1 if i % 2 else 1; near = max(0, min(1, (z+26)/26)); near = near*near*(3-2*near); put(g, (side*(1.4+4.7*near), (.9 if i % 4 < 2 else -4.6)*(1-.35*near), z), (0, -side*(6+24*near), side*2), 1, 10.2 <= t < 13.9 and z < 30)
     # 6 the voice itself, drawn from the recording that is heard; then a ring, then one ball
     lv = LV[max(0, min(len(LV)-1, int(t*30)))]; n = len(bars); w = K(t, (13.75, 0), (14.15, 1)); v = K(t, (14.1, 0), (14.42, 1))
     for i, o in enumerate(bars):
-        a = 2*pi*i/n-pi/2+w*1.2; h = (.35+4.0*LV[max(0, min(len(LV)-1, int(t*30)-abs(i-12)))]*(.45+.55*cos((i-12)/12*pi/2)))*K(t, (12.5+abs(i-12)*.02, 0), (12.9+abs(i-12)*.02, 1, 'b')); x, y = (i-12)*.36, -3.2; q = 2.1*(1-v)
+        a = 2*pi*i/n-pi/2+w*1.2; h = (.3+2.7*LV[max(0, min(len(LV)-1, int(t*30)-abs(i-12)))]*(.45+.55*cos((i-12)/12*pi/2)))*K(t, (12.5+abs(i-12)*.02, 0), (12.9+abs(i-12)*.02, 1, 'b')); x, y = (i-12)*.36, -3.2; q = 2.1*(1-v)
         put(o, (x*(1-w)+cos(a)*q*w, y*(1-w)+(-3.4+sin(a)*q)*w, 2.6), (0, 0, w*math.degrees(a-pi/2)), (1, max(.02, h*(1-w)+.9*w*(1-v)), 1), 12.5 <= t < 14.42)
     m = K(t, (16.0, 0), (16.45, 1)); SK.value = m; br = .10*lv*(1-m)+.05*sin(t*9)*(1-m)*(t > 14.5); px, py, pz = onph(*POS['pill'], 1.2)
     put(mic, K(t, (14.15, (0, -3.4, 2.6)), (14.9, (0, -5.4, 3.4)), (15.9, (0, -5.4, 3.4)), (16.45, (0, -1.6, 7)), (16.75, (0, -1.4, 7)), (17.25, (px, py, pz), 'i')), (0, K(t, (16.0, 0), (16.5, -24), (17.2, 30)), K(t, (16.4, 0), (16.7, 6), (17.1, 0))), K(t, (14.15, .05), (14.5, .74, 'b'), (15.9, .74), (16.45, 1.15), (16.75, 1.15), (17.25, .10, 'i'))*(1+br), 14.15 <= t < 17.25)

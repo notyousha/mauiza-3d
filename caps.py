@@ -47,9 +47,7 @@ def frame(n):
             while fn(HEAD,px).getlength(s,**(dict(direction='rtl',language='ar') if AR else {}))>930*S:px-=3
             e=ez((t-a)/.5);y=(262 if t<32 else 300) if t>2.1 else 250;y=1400 if 32.2<t<33.8 else y;place(cv,line(s,HEAD,px,c,AR,sc*1.1),540,y-(18 if AR else 0),min(1,(t-a)/.22)*out,(1-e)*46-(1-out)*20,.94+.06*e)
         if sub:e=ez((t-a-.14)/.5);place(cv,line(sub,BODY,42,(BU if dark else GO),AR,sc),540,384,min(1,max(0,(t-a-.14)/.25))*out,(1-e)*34)
-        if sm:
-            o=min(1,max(0,(t-a-.2)/.3))*out;L=sm.split('\n');plate(cv,540,1470-22,max(fn(BODY,36).getlength(x,**(dict(direction='rtl',language='ar') if AR else {}))/S for x in L)+76,50*len(L)+(52 if AR else 38),26,o,'#0B0607',.80)
-        for i,x in enumerate(sm.split('\n') if sm else ()):place(cv,line(x,BODY,36,IV,AR,1.8),540,1470+i*50,min(1,max(0,(t-a-.2)/.3))*out*.95)
+        for i,x in enumerate(sm.split('\n') if sm else ()):place(cv,line(x,BODY,38,GO,AR,1.2),540,384+i*52,min(1,max(0,(t-a-.2)/.3))*out)
     if t>=37.9:
         y=858
         for a,s,px,c in FIN:
