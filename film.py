@@ -90,7 +90,7 @@ def handset(m, parent=None):
     return g
 def scr(n): return f'{HERE}/scr/{LANG}/{n:04d}.jpg'
 SCR = bpy.data.images.load(scr(max(F0, 140)) if os.path.exists(scr(max(F0, 140))) else A+'madinah.jpg'); sm, st, so = mat('screen'); si = st.nodes.new('ShaderNodeTexImage'); si.image = SCR; si.extension = 'EXTEND'; se = st.nodes.new('ShaderNodeEmission')
-sg = st.nodes.new('ShaderNodeBsdfGlossy'); sg.inputs[0].default_value = (.004,)*3+(1,); sg.inputs['Roughness'].default_value = .05; sa = st.nodes.new('ShaderNodeAddShader')
+sg = st.nodes.new('ShaderNodeBsdfGlossy'); sg.inputs[0].default_value = (.0016,)*3+(1,); sg.inputs['Roughness'].default_value = .05; sa = st.nodes.new('ShaderNodeAddShader')
 st.links.new(si.outputs[0], se.inputs[0]); st.links.new(se.outputs[0], sa.inputs[0]); st.links.new(sg.outputs[0], sa.inputs[1]); st.links.new(sa.outputs[0], so.inputs[0])
 phone = handset(sm)
 def on_screen(u, v): return ((u-.5)*PW, (.5-v)*PH)     # from a place on the screen, 0 to 1 across and down
@@ -196,8 +196,8 @@ end = group('end'); sheet([(1.15, .84), (-1.15, .84), (-1.15, -.84), (1.15, -.84
 VAL.append((DROP[2], 'default_value'))
 
 # ---------------------------------------------------------------- what stands where, at t seconds
-WALL = [(0, '#7E173C', '#1D030B'), (3.9, '#7E173C', '#1D030B'), (4.7, '#0B5A42', '#02150F'), (6.0, '#0B4A38', '#02120D'), (6.8, '#3A2814', '#070707'), (7.9, '#5A0F26', '#14020A'), (10.0, '#5A0F26', '#14020A'), (10.8, '#3E2412', '#0A0505'), (13.6, '#3E2412', '#0A0505'),
-        (14.4, '#16367F', '#040817'), (18.6, '#1B44A6', '#060C22'), (19.4, '#571231', '#14030D'), (22.6, '#571231', '#14030D'), (23.0, '#FFF6E8', '#DCC6A4'), (25.1, '#FFF6E8', '#DCC6A4'), (25.7, '#1D4193', '#050A1B'), (27.5, '#1D4193', '#050A1B'), (28.3, '#33240F', '#070605'), (30.9, '#33240F', '#070605'), (31.9, '#7A163A', '#1F040D'), (60, '#7A163A', '#1F040D')]
+WALL = [(0, '#7E173C', '#1D030B'), (3.9, '#7E173C', '#1D030B'), (4.7, '#0B5A42', '#02150F'), (6.0, '#0B4A38', '#02120D'), (6.8, '#5A3312', '#0D0604'), (7.9, '#5A0F26', '#14020A'), (10.0, '#5A0F26', '#14020A'), (10.8, '#63300F', '#120705'), (13.6, '#63300F', '#120705'),
+        (14.4, '#16367F', '#040817'), (18.6, '#1B44A6', '#060C22'), (19.4, '#571231', '#14030D'), (22.6, '#571231', '#14030D'), (23.0, '#FFF6E8', '#DCC6A4'), (25.1, '#FFF6E8', '#DCC6A4'), (25.7, '#1D4193', '#050A1B'), (27.5, '#1D4193', '#050A1B'), (28.3, '#0C4A38', '#02100C'), (30.9, '#0C4A38', '#02100C'), (31.9, '#7A163A', '#1F040D'), (60, '#7A163A', '#1F040D')]
 def turned(k, a): return max(0, min(1, k))*a
 def state(t):
     rig.rotation_euler = (math.radians(1.1*sin(t*.53)), math.radians(1.6*sin(t*.41+.6)), 0); ANIM['rig'] = rig
@@ -281,8 +281,8 @@ def state(t):
         d = (35.62, 35.80, 35.98, 36.18, 99)[i]; u = K(t, (d, 0), (d+(.34 if i < 3 else .42), -345)); put(g, None, (u, 0, 0))
         for x in kin(g): x.hide_render = not (on and (i == 4 or t < d+.42) and (i < 2 or t > (35.62, 35.8, 35.98)[i-2]))
     # 15 the seventh
-    put(seven, (0, K(t, (36.85, -.9), (37.6, 4.35, 'o')), K(t, (36.85, 1.2), (37.15, 7), (37.9, 0, 'o'))), (K(t, (36.85, -8), (37.9, -3)), K(t, (36.85, -40), (37.9, 12, 'o'), (43, -12, 'l')), 0), K(t, (36.85, .25), (37.7, .66, 'o')), 36.85 <= t)
-    put(end, (0, K(t, (40.4, -12), (41.0, -4.75, 'o')), 1), (0, K(t, (40.4, -70), (41.2, 0, 'o')), 0), .56, 40.4 <= t)
+    put(seven, (0, K(t, (36.85, -.9), (37.6, 4.35, 'o')), K(t, (36.85, 1.2), (37.15, 7), (37.9, 0, 'o'))), (K(t, (36.85, -8), (37.9, -3)), K(t, (36.85, -40), (37.9, 2, 'o'), (43.6, -11, 'l')), 0), K(t, (36.85, .25), (37.7, .66, 'o')), 36.85 <= t)
+    put(end, (0, K(t, (40.4, -12), (41.0, -4.72, 'o')), 1), (0, K(t, (40.4, -70), (41.2, 0, 'o')), 0), .56, 40.4 <= t)
 
 # ---------------------------------------------------------------- draw
 sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SPP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
