@@ -1,0 +1,31 @@
+name: launch
+on: { push: { branches: [launch], paths: [job.json] } }
+permissions: { contents: read }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { j: '${{ steps.p.outputs.j }}', s: '${{ steps.p.outputs.s }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "j=$(jq -c .jobs job.json)" >> $GITHUB_OUTPUT; echo "s=$(jq -r .set job.json)" >> $GITHUB_OUTPUT
+  r:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { job: '${{ fromJSON(needs.plan.outputs.j) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: c
+        with: { path: ~/blender, key: blender-4.5.3 }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: mkdir -p ~/blender && curl -sSfL https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz | tar xJ -C ~/blender --strip-components=1
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libfribidi0 > /dev/null; pip install -q pillow; python labels.py
+      - run: gh release download scr -p '*.zip' && for z in *.zip; do unzip -qo $z -d scr; done || echo no screens yet
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+      - run: time ~/blender/blender -b --python-exit-code 1 -P film.py -- ${{ matrix.job }} ${{ needs.plan.outputs.s }} | grep -vE '^(Fra:|Saved|Time:| Time)' ; ls out | wc -l; echo "name=$(echo ${{ matrix.job }} | tr ' ' '-')" >> "$GITHUB_ENV"
+        shell: bash --noprofile --norc -eo pipefail {0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: '${{ env.name }}', path: out, retention-days: 7 }
