@@ -1,10 +1,10 @@
 # Words that stand in the 3D scene, as pictures with clear ground: python labels.py
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image,ImageDraw,ImageFont,features
 import os
 os.makedirs('a/l',exist_ok=True)
 F=lambda f,s:ImageFont.truetype(f'a/{f}.ttf',s)
 def mk(n,s,f,size,c,ar=0,pad=14):
-    ft=F(f,size);kw=dict(direction='rtl',language='ar') if ar else {}
+    ft=F(f,size);kw=dict(direction='rtl',language='ar') if ar and features.check('raqm') else {}
     b=ft.getbbox(s,**kw);m=Image.new('RGBA',(b[2]-b[0]+2*pad,b[3]-b[1]+2*pad),c+'00');d=ImageDraw.Draw(m)
     k=Image.new('L',m.size,0);ImageDraw.Draw(k).text((pad-b[0],pad-b[1]),s,font=ft,fill=255,**kw);m.putalpha(k);m.save(f'a/l/{n}.png')
 IV,GO,BU='#FFF8EE','#F0CF92','#500B20'

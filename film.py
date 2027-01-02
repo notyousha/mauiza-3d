@@ -4,7 +4,7 @@ import sys, os, json, math
 ARG = sys.argv[sys.argv.index('--')+1:]; LANG = ARG[0]; F0, F1, STEP, SCALE, SPP = [int(x) for x in ARG[1:6]]
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from kit import *
-AR = LANG == 'ar'; FPS = 30; POS = json.load(open(HERE+'/pos.json')); LV = json.load(open(HERE+'/levels.json'))[LANG]
+AR = LANG == 'ar'; FPS = 30; POS = json.load(open(HERE+'/pos.json')); POS['line'] = POS['line'][LANG]; POS['wheel'][0] = 1-POS['wheel'][0] if AR else POS['wheel'][0]; LV = json.load(open(HERE+'/levels.json'))[LANG]
 sin, cos, pi = math.sin, math.cos, math.pi
 
 # ---------------------------------------------------------------- time
@@ -40,7 +40,7 @@ def prin(name, c, rough, metal=0, coat=0, bump=0, scale=60):
         t.links.new(co.outputs['Object'], n.inputs['Vector']); t.links.new(n.outputs[0], b.inputs['Height']); t.links.new(b.outputs[0], p.inputs['Normal'])
     return m
 GOLD = prin('gold', '#E9C283', .16, 1); GOLD2 = prin('gold2', '#D9AC68', .30, 1); IVORY = prin('ivory', '#FBF1E1', .62, bump=.10, scale=9); BURG = prin('burg', '#64102B', .58, bump=.35, scale=26); BURG2 = prin('burg2', '#4A0A1E', .62, bump=.35, scale=26)
-FRAME = prin('frame', '#C9A877', .24, 1); WINE = glass('wine', '#F4C9CC', milk=.05); CLEAR = glass('clear', '#FFF4E4', milk=.03); BLUE = glass('blue', '#7FA4FF', milk=.10)
+FRAME = prin('frame', '#C9A877', .24, 1); WINE = glass('wine', '#F3A9B4', milk=.035); CLEAR = glass('clear', '#FFF4E4', milk=.03); BLUE = glass('blue', '#7FA4FF', milk=.10)
 def tinted(name, c, ior=1.46):
     """Glass whose colour and bending can change with time."""
     m, t, o = mat(name); col_ = t.nodes.new('ShaderNodeRGB'); col_.outputs[0].default_value = lin(c); i = t.nodes.new('ShaderNodeValue'); i.outputs[0].default_value = ior
@@ -59,7 +59,7 @@ def art_mat(name, img, k, rough, gloss):
 def decal(img, h, parent, loc, k=1, w=None):
     im = bpy.data.images.load(A+'l/'+img+'.png', check_existing=True); x, y = im.size; W = h*x/y
     if w and W > w: h *= w/W; W = w
-    o = sheet([(W/2, h/2), (-W/2, h/2), (-W/2, -h/2), (W/2, -h/2)], glow('d'+img+str(k), img='l/'+img+'.png', k=k, alpha=True), parent, loc[2]); o.location = loc; o.visible_shadow = False; return o
+    o = sheet([(W/2, h/2), (-W/2, h/2), (-W/2, -h/2), (W/2, -h/2)], glow('d'+img+str(k), img=A+'l/'+img+'.png', k=k, alpha=True), parent, loc[2]); o.location = loc; o.visible_shadow = False; return o
 def faded(name, img, k=1):
     m, t, o = mat(name); i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(A+img); i.extension = 'EXTEND'; e = t.nodes.new('ShaderNodeEmission'); e.inputs[1].default_value = k
     tr = t.nodes.new('ShaderNodeBsdfTransparent'); mx = t.nodes.new('ShaderNodeMixShader'); v = t.nodes.new('ShaderNodeValue'); v.outputs[0].default_value = 1
@@ -72,7 +72,7 @@ def lamp(loc, size, power, c='#ffffff', sy=None):
     l = bpy.data.lights.new('l', 'AREA'); l.size = size; l.energy = power; l.color = lin(c)[:3]
     if sy: l.shape = 'RECTANGLE'; l.size_y = sy
     o = link(bpy.data.objects.new('l', l)); o.location = loc; o.rotation_euler = (Vector((0, -1, 0))-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; return o
-lamp((-15, 15, 20), 12, 5200, '#FFF1DC'); lamp((17, 4, 12), 2.2, 3000, '#FFE3BE', 22); lamp((-18, -4, 6), 1.6, 1800, '#FFD9C8', 24); lamp((0, 22, 2), 16, 2600, '#FFF6EA', 3); lamp((3, -20, 16), 14, 900, '#FFD7B0', 3)
+lamp((-15, 15, 20), 12, 5200, '#FFF1DC'); lamp((17, 4, 12), 2.2, 3000, '#FFE3BE', 22); lamp((-18, -4, 6), 1.6, 1800, '#FFD9C8', 24); lamp((0, 22, 2), 16, 2600, '#FFF6EA', 3); lamp((3, -20, 16), 14, 900, '#FFD7B0', 3); lamp((-5, 9, 46), 26, 9000, '#FFEBD2', 16)
 wm, wt, wo = mat('wall'); tc = wt.nodes.new('ShaderNodeTexCoord'); mp = wt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1/19, 1/24, 1); gr = wt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
 C1 = wt.nodes.new('ShaderNodeRGB'); C2 = wt.nodes.new('ShaderNodeRGB'); wx = wt.nodes.new('ShaderNodeMix'); wx.data_type = 'RGBA'; we = wt.nodes.new('ShaderNodeEmission')
 wt.links.new(tc.outputs['Object'], mp.inputs[0]); wt.links.new(mp.outputs[0], gr.inputs[0]); wt.links.new(gr.outputs[1], wx.inputs[0]); wt.links.new(C2.outputs[0], wx.inputs[6]); wt.links.new(C1.outputs[0], wx.inputs[7]); wt.links.new(wx.outputs[2], we.inputs[0]); wt.links.new(we.outputs[0], wo.inputs[0])
@@ -90,12 +90,12 @@ def handset(m, parent=None):
     return g
 def scr(n): return f'{HERE}/scr/{LANG}/{n:04d}.jpg'
 SCR = bpy.data.images.load(scr(max(F0, 140)) if os.path.exists(scr(max(F0, 140))) else A+'madinah.jpg'); sm, st, so = mat('screen'); si = st.nodes.new('ShaderNodeTexImage'); si.image = SCR; si.extension = 'EXTEND'; se = st.nodes.new('ShaderNodeEmission')
-sg = st.nodes.new('ShaderNodeBsdfGlossy'); sg.inputs[0].default_value = (.035,)*3+(1,); sg.inputs['Roughness'].default_value = .05; sa = st.nodes.new('ShaderNodeAddShader')
+sg = st.nodes.new('ShaderNodeBsdfGlossy'); sg.inputs[0].default_value = (.004,)*3+(1,); sg.inputs['Roughness'].default_value = .05; sa = st.nodes.new('ShaderNodeAddShader')
 st.links.new(si.outputs[0], se.inputs[0]); st.links.new(se.outputs[0], sa.inputs[0]); st.links.new(sg.outputs[0], sa.inputs[1]); st.links.new(sa.outputs[0], so.inputs[0])
 phone = handset(sm)
 def on_screen(u, v): return ((u-.5)*PW, (.5-v)*PH)     # from a place on the screen, 0 to 1 across and down
-gm, GA = faded('gate', 'madinah.jpg', 1); VAL.append((GA, 'default_value')); gx = POS['gate']   # the drawing itself, lying exactly over the phone's own picture of it
-(gx0, gy0), (gx1, gy1) = on_screen(gx[0], gx[1]), on_screen(gx[2], gx[3]); gate = group('gate'); sheet([(gx1, gy0), (gx0, gy0), (gx0, gy1), (gx1, gy1)], gm, gate, .07)
+ART = f'{HERE}/scr/{LANG}/art.jpg'; gate = group('gate'); (gx0, gy0), (gx1, gy1) = on_screen(0, POS['gate'][0]), on_screen(1, POS['gate'][1])   # the drawing alone, lying exactly over the phone's own picture of it
+sheet([(gx1, gy0), (gx0, gy0), (gx0, gy1), (gx1, gy1)], glow('gate', img=ART if os.path.exists(ART) else A+'madinah.jpg'), gate, .07, uv=(-PW/2, PW/2, -PH/2, PH/2))
 
 # ---------------------------------------------------------------- the logo, its own geometry (mauiza-reveal/geom.py)
 GEO = json.load(open(A+'geom.json')); logo = group('logo'); RIB = art_mat('rib', 'gold.jpg', .78, .22, .30); PAP = art_mat('pap', 'paper.jpg', .86, .5, .05); CX, CY = 963, 925
@@ -120,9 +120,9 @@ for n in ('undL', 'undR', 'topL', 'topR'):
 
 # ---------------------------------------------------------------- 1 the questions, 2 the glass ball
 bub = []
-for i, (w, h, size) in enumerate(((8.6, 2.3, 1.0), (5.6, 1.9, .84), (6.6, 1.9, .80), (7.4, 1.8, .74), (4.8, 1.7, .74))):
-    g = group(f'bub{i}'); solid(rr(w, h, h*.49, 24), 1.0, .46, WINE, g, res=14); decal(f'{LANG}-q{i}', size*1.15, g, (0, 0, .56), 1.0, w*.80); bub.append(g)
-BP = [(0, 1.2, 0), (-1.6, 4.4, -2), (1.5, -1.7, 1.5), (-1.3, -4.6, -1), (2.4, 6.7, -4)]; BT = [-.5, .30, .58, .86, 1.10]
+for i, (w, h, size) in enumerate(((9.7, 2.5, 1.12), (6.6, 2.1, .95), (7.4, 2.1, .92), (8.8, 2.1, .90), (5.9, 2.0, .90))):
+    g = group(f'bub{i}'); solid(rr(w, h, h*.49, 24), 1.0, .46, WINE, g, res=14); tube(rr(w, h, h*.49, 24), .035, GOLD, g, .10, True); decal(f'{LANG}-q{i}', size*1.15, g, (0, 0, .56), 1.0, w*.80); bub.append(g)
+BP = [(0, 3.3, 0), (-1.55, .55, .6), (1.4, -2.0, 1.2), (-.5, -4.6, .2), (1.8, -7.1, -.6)]; BT = [0, .16, .42, .68, .92]
 DROP = tinted('drop', '#FBE3DA'); drops = []
 for i in range(5):
     mb = bpy.data.metaballs.new('drop'); mb.resolution = .22; mb.render_resolution = .13; mb.threshold = .55; e = mb.elements.new(); e.radius = 2.5; mb.materials.append(DROP[0]); drops.append(link(bpy.data.objects.new('drop', mb)))
@@ -147,7 +147,7 @@ for i, y in enumerate(YEARS):
 goldwall = solid(rr(9, 15, 1.4), .4, .15, GOLD); bars = [solid(rr(.24, 1, .119, 8), .24, .11, GOLD) for _ in range(25)]
 ORB = tinted('orb', '#FFE2B0'); VAL.append((ORB[1], 'default_value')); mic = group('mic')
 bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=1.7, rotation=(pi/2, 0, 0)); orb = bpy.context.object; bpy.ops.object.transform_apply(location=False, rotation=True, scale=False); bpy.ops.object.shade_smooth(); orb.parent = mic; orb.data.materials.append(ORB[0])
-orb.shape_key_add(name='b'); SK = orb.shape_key_add(name='mic')
+heart_ = ball(.52, glow('heart', '#FFC766', k=2.2), mic, (0, 0, 0)); orb.shape_key_add(name='b'); SK = orb.shape_key_add(name='mic')
 for i, v in enumerate(orb.data.vertices): x, y, z = v.co; f = max(-1, min(1, y/.35)); SK.data[i].co = (x*.62, y*.62+f*1.05, z*.62)
 VAL.append((SK, 'value')); stand = group('stand', parent=mic)
 tube([(cos(pi+pi*i/40)*1.62, sin(pi+pi*i/40)*1.62-.55) for i in range(41)], .10, GOLD, stand); tube([(0, -2.17), (0, -3.2)], .10, GOLD, stand); solid(rr(2.1, .22, .1), .5, .09, GOLD, stand).location.y = -3.25
@@ -160,7 +160,7 @@ page = group('page'); pv = [(x/20*26-13, y*26-13, 2.2*sin(x/20*pi)) for x in ran
 for p in pm_.polygons: p.use_smooth = True
 
 # ---------------------------------------------------------------- 10 the reader's own page, 11 offline
-FAN = ['rose', 'cream', 'tajweed', 'words']; fans = []
+FAN = ['rose', 'tajweed', 'cream' if AR else 'words', 'black', 'dua']; fans = []
 for n in FAN:
     f = f'{HERE}/scr/{LANG}/{n}.jpg'; m, t, o = mat('f'+n); i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(f if os.path.exists(f) else A+'madinah.jpg'); e = t.nodes.new('ShaderNodeEmission'); t.links.new(i.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], o.inputs[0]); fans.append(handset(m))
 HUES = ['#F4EFE6', '#dba93f', '#ee8a4a', '#e5738f', '#9b78e6', '#4c8ce8', '#2fb0b6', '#41ad74']; beads = []
@@ -171,33 +171,33 @@ PL = [(0, 1.5), (.13, 1.38), (.19, 1.1), (.20, .48), (1.42, -.28), (1.42, -.58),
 plane = group('plane'); solid(smooth(PL, 2), .46, .12, prin('air', '#245BDB', .10, .35, 1), plane, res=8)
 
 # ---------------------------------------------------------------- 12 the ribbon: a trail, a line under the words, then the nought
-ZX, ZY = (1.9, .2); EA, EB = 2.35, 3.55
+ZX, ZY = (2.0, .2); EA, EB = 2.35, 3.55
 RP = [(-2.0, -5.0, 5), (-5.2, -3.4, 5.5), (-6.8, -3.0, 4), (-4.0, POS['line'], 2.6), (0, POS['line'], 2.4), (4.0, POS['line'], 2.6), (6.6, -3.2, 3.2), (6.4, 2.2, 2.0), (ZX+1.0, ZY+EB*1.02, .5)]
 RP += [(ZX+EA*sin(-a*pi/8), ZY+EB*cos(a*pi/8), 0) for a in range(0, 17)]
 rc = bpy.data.curves.new('ribbon', 'CURVE'); rc.dimensions = '3D'; sp = rc.splines.new('NURBS'); sp.points.add(len(RP)-1); sp.order_u = 4; sp.use_endpoint_u = True; sp.resolution_u = 24
 for i, p in enumerate(RP): sp.points[i].co = (*p, 1)
 rc.bevel_depth = .11; rc.bevel_resolution = 8; rc.use_fill_caps = True; rc.materials.append(GOLD); ribbon = link(bpy.data.objects.new('ribbon', rc)); VAL += [(rc, 'bevel_factor_start'), (rc, 'bevel_factor_end'), (rc, 'bevel_depth')]
 zero = group('zero'); zc = tube([(EA*cos(a*pi/64), EB*sin(a*pi/64)) for a in range(128)], .80, GOLD, zero, 0, True)
-dollar = group('dollar'); words('$', 'DMSerif.ttf', 9.2, GOLD, dollar, (0, -3.05, 0), extrude=.30, bevel=.12)
+dollar = group('dollar'); words('$', 'DMSerif.ttf', 9.2, GOLD, dollar, (0, -3.05, 0), extrude=.30, bevel=.12); dollar.children[0].scale = (.9, .9, .9)
 
 # ---------------------------------------------------------------- 14 the invitation, the calendar, the seventh
 EW, EH = 8.8, 6.2; env = group('env'); solid(rr(EW, EH, .18), .10, .04, BURG2, env, z=-.1)
 solid([(EW/2, EH/2-.1), (EW/2, -EH/2), (-EW/2, -EH/2), (-EW/2, EH/2-.1), (0, -.55)], .07, .03, BURG, env, z=.32); tube([(EW/2-.1, EH/2-.2), (0, -.72), (-EW/2+.1, EH/2-.2)], .022, GOLD2, env, .40)
 flap = group('flap', (0, EH/2, .42), parent=env); solid([(EW/2, 0), (-EW/2, 0), (-.5, -3.75), (0, -4.0), (.5, -3.75)], .07, .03, BURG, flap); tube([(EW/2-.3, -.1), (.46, -3.55), (0, -3.78), (-.46, -3.55), (-EW/2+.3, -.1)], .025, GOLD2, flap, .05)
 seal = group('seal'); solid([(cos(a*pi/48)*(1.18+.04*sin(a*.9)), sin(a*pi/48)*(1.18+.04*cos(a*1.3))) for a in range(96)], .30, .12, GOLD2, seal, res=8); slogo = group('slogo', (0, 0, .22), parent=seal)
-im = bpy.data.images.load(A+'mark.png'); sheet([(.78, .57), (-.78, .57), (-.78, -.57), (.78, -.57)], glow('smark', img='mark.png', alpha=True), slogo, 0)
+im = bpy.data.images.load(A+'mark.png'); sheet([(.78, .57), (-.78, .57), (-.78, -.57), (.78, -.57)], glow('smark', img=A+'mark.png', alpha=True), slogo, 0)
 card = group('card'); solid(rr(7.2, 5.0, .2), .08, .03, IVORY, card)
 LW, LH = 6.2, 6.6; cal = group('cal'); solid(rr(LW+1.1, LH+1.5, .7), .9, .3, CLEAR, cal, z=-.62); tube(rr(LW+1.1, LH+1.5, .7), .045, GOLD, cal, -.3, True); solid(rr(LW, LH, .3), .22, .06, IVORY, cal, z=-.2); leaves = []
 for s in (-1, 1): tube([(s*1.7, LH/2+.55*cos(a*pi/12), .55*sin(a*pi/12)) for a in range(24)] if False else [(s*1.7-.14, LH/2+.42), (s*1.7-.14, LH/2-.42), (s*1.7+.14, LH/2-.42), (s*1.7+.14, LH/2+.42)], .07, GOLD, cal, .25, True)
 for i, n in enumerate((3, 4, 5, 6, 7)):
     g = group(f'leaf{n}', (0, LH/2, .02+.03*(4-i)), parent=cal); o = solid(rr(LW, LH, .3), .02, .005, IVORY, g); o.location.y = -LH/2; decal(f'{LANG}-d{n}', 3.3, g, (0, -LH/2-.35, .03)); decal(f'{LANG}-jan', .52, g, (0, -1.0, .03)); leaves.append(g)
 seven = group('seven'); words('٧' if AR else '7', 'cairo-full600.ttf' if AR else 'DMSerif.ttf', 11.5 if AR else 12.5, GOLD, seven, (0, -3.6 if AR else -4.2, 0), extrude=.55, bevel=.16)
-end = group('end'); sheet([(1.15, .84), (-1.15, .84), (-1.15, -.84), (1.15, -.84)], glow('emark', img='mark.png', alpha=True), end, 0)
+end = group('end'); sheet([(1.15, .84), (-1.15, .84), (-1.15, -.84), (1.15, -.84)], glow('emark', img=A+'mark.png', alpha=True), end, 0)
 VAL.append((DROP[2], 'default_value'))
 
 # ---------------------------------------------------------------- what stands where, at t seconds
-WALL = [(0, '#6B1230', '#1D030B'), (3.9, '#6B1230', '#1D030B'), (4.7, '#0B5A42', '#02150F'), (6.0, '#0B4A38', '#02120D'), (6.8, '#3A2814', '#070707'), (7.9, '#5A0F26', '#14020A'), (10.0, '#5A0F26', '#14020A'), (10.8, '#3E2412', '#0A0505'), (13.6, '#3E2412', '#0A0505'),
-        (14.4, '#16367F', '#040817'), (18.6, '#1B44A6', '#060C22'), (19.4, '#571231', '#14030D'), (22.6, '#571231', '#14030D'), (23.0, '#FFF6E8', '#DCC6A4'), (25.1, '#FFF6E8', '#DCC6A4'), (25.7, '#1D4193', '#050A1B'), (27.5, '#1D4193', '#050A1B'), (28.3, '#33240F', '#070605'), (30.9, '#33240F', '#070605'), (31.9, '#64102B', '#1A030A'), (60, '#64102B', '#1A030A')]
+WALL = [(0, '#7E173C', '#1D030B'), (3.9, '#7E173C', '#1D030B'), (4.7, '#0B5A42', '#02150F'), (6.0, '#0B4A38', '#02120D'), (6.8, '#3A2814', '#070707'), (7.9, '#5A0F26', '#14020A'), (10.0, '#5A0F26', '#14020A'), (10.8, '#3E2412', '#0A0505'), (13.6, '#3E2412', '#0A0505'),
+        (14.4, '#16367F', '#040817'), (18.6, '#1B44A6', '#060C22'), (19.4, '#571231', '#14030D'), (22.6, '#571231', '#14030D'), (23.0, '#FFF6E8', '#DCC6A4'), (25.1, '#FFF6E8', '#DCC6A4'), (25.7, '#1D4193', '#050A1B'), (27.5, '#1D4193', '#050A1B'), (28.3, '#33240F', '#070605'), (30.9, '#33240F', '#070605'), (31.9, '#7A163A', '#1F040D'), (60, '#7A163A', '#1F040D')]
 def turned(k, a): return max(0, min(1, k))*a
 def state(t):
     rig.rotation_euler = (math.radians(1.1*sin(t*.53)), math.radians(1.6*sin(t*.41+.6)), 0); ANIM['rig'] = rig
@@ -205,8 +205,8 @@ def state(t):
     # 1 questions: the first is already here, close to the eye
     for i, g in enumerate(bub):
         x, y, z = BP[i]; d = BT[i]; side = -1 if i % 2 else 1; f = sin(t*1.7+i*2)*.12
-        p = K(t, (d, (x*1.6, y-1.5*side, 15 if i != 0 else 9)), (d+.75, (x, y+f, z), 'o'), (1.78+.03*i, (x, y+f, z), 'l'), (2.12, (0, -.6, 0), 'i'))
-        put(g, p, (K(t, (d, 16*side), (d+.9, -5*side+2*sin(t+i), 'o')), K(t, (d, 24*side), (d+.9, 7*side, 'o')), K(t, (d, -7*side), (d+.9, 1.5*side, 'o'))), K(t, (1.78+.03*i, 1.0), (2.06, .16, 'i')), d <= t < 2.05)
+        p = K(t, (d, (x*2.2, y-3*side, 17) if i else (0, -.4, 3.5)), (d+.75, (x, y+f, z), 'o'), (1.78+.03*i, (x, y+f, z), 'l'), (2.12, (0, -.6, 0), 'i'))
+        q = 1 if i else .35; put(g, p, (K(t, (d, 16*side*q), (d+.9, -5*side+2*sin(t+i), 'o')), K(t, (d, 24*side*q), (d+.9, 7*side, 'o')), K(t, (d, -7*side*q), (d+.9, 1.5*side, 'o'))), K(t, (1.78+.03*i, 1.0), (2.06, .16, 'i')), d <= t < 2.05)
     for i, o in enumerate(drops):
         x, y, z = BP[i]; put(o, K(t, (1.9, (x*.62, y*.62-.3, z*.4)), (2.34, (x*.04, -.6+(y*.04), 0))), None, K(t, (1.86, .2), (2.05, 1.0), (2.4, 1.1)), 1.9 <= t < 2.34)
     # 2 the ball and the logo inside it
@@ -216,20 +216,22 @@ def state(t):
     for d in door.values():
         for x in kin(d): x.hide_render = not 2.12 <= t < 4.75
     # 3 the phone, for the whole journey: place, turn, size
-    gy = (gy0+gy1)/2; gs = 6.6/PW
-    P = K(t, (3.6, (0, .1-gy*gs, -1.6)), (3.9, (0, .1-gy*gs, -1.4)), (4.75, (0, -gy*4.6-1, -1), 'e'), (5.9, (0, -2.1, 0), 'o'), (7.6, (0, -2.1, 0)), (8.2, (0, -1.2, -9)), (10.2, (0, -1.2, -10)), (10.24, (0, -2.1, -3), 'l'), (13.8, (0, -2.0, -1)), (14.5, (0, -2.1, 0)), (16.3, (0, -2.1, 0)),
-          (17.0, (0, -2.3, 1.5)), (18.5, (0, -2.1, 1.0)), (19.2, (-1.75, -2.3, -1.5)), (20.9, (-1.75, -2.3, -1.5)), (21.4, (0, -2.1, .6)), (23.0, (0, -2.1, .6)), (23.05, (0, -2.0, .8), 'l'), (25.2, (0, -2.0, .8)), (25.7, (0, -.6, -1.5)), (27.4, (0, -.6, -1.5)), (28.0, (0, -2.3, 1.2), 'o'), (31.1, (0, -2.1, .8)), (31.9, (0, -22, -8), 'i'))
-    R = K(t, (4.75, (0, 0, 0)), (5.5, (-7, 13, -2)), (6.4, (-2, 5, 0)), (7.6, (0, -5, 0)), (8.2, (-14, 0, 0)), (10.2, (-10, 0, 0)), (10.24, (-4, -11, 1), 'l'), (13.8, (-2, 9, 0)), (14.6, (-2, -8, 0)), (16.3, (-2, 6, 0)), (17.0, (-5, -4, 0)), (18.5, (0, 5, 0)), (19.2, (-3, 25, 1)), (20.9, (-3, 20, 1)), (21.4, (-3, 0, 0)), (22.6, (0, -6, 0)), (23.05, (0, 0, 0), 'l'), (25.2, (0, 0, 0)), (25.7, (-4, 9, 0)), (27.4, (-4, -6, 0)), (28.0, (-4, -7, 0), 'o'), (31.1, (0, 6, 0)), (31.9, (-50, 20, 0), 'i'))
-    S = K(t, (3.6, gs), (3.9, gs*1.03), (4.75, 4.6, 'e'), (5.9, 1.0, 'o'), (16.3, 1.0), (17.0, 1.04), (18.5, 1.05), (19.2, .98), (20.9, .98), (21.4, 1.04), (23.0, 1.04), (23.05, .86, 'l'), (25.2, .88), (25.7, .84), (27.4, .84), (28.0, 1.08, 'o'), (31.1, 1.12), (31.9, .5, 'i'))
-    put(phone, P, R, S, 4.72 <= t < 31.9); put(gate, P, R, S, 3.75 <= t < 6.0); GA.default_value = K(t, (3.75, 1), (5.45, 1), (5.85, 0))
+    gy = on_screen(.5, POS['dome'])[1]; gs = 6.9/PW
+    Y = lambda k, top=3.75: top-PH*k/2          # a phone of size k whose head stands at `top`
+    P = K(t, (3.6, (0, .15-gy*gs, -1.6)), (3.9, (0, .15-gy*gs, -1.4)), (4.75, (0, -gy*5.2, -1), 'e'), (5.8, (0, Y(1.16), 0), 'o'), (7.5, (0, Y(1.16), 0)), (8.2, (0, -2.6, -12)), (10.2, (0, -2.6, -12)), (10.24, (0, Y(1.1), -2), 'l'), (14.4, (0, Y(1.16), 0)), (16.3, (0, Y(1.16), 0)),
+          (17.0, (0, Y(1.0), .8)), (18.5, (0, Y(1.0), .8)), (19.2, (-1.75, Y(1.05), -1.5)), (20.9, (-1.75, Y(1.05), -1.5)), (21.4, (0, Y(1.16), 0)), (23.0, (0, Y(1.16), 0)), (23.05, (0, Y(.90), .8), 'l'), (25.2, (0, Y(.90), .8)), (25.7, (0, Y(.92), -1)), (27.4, (0, Y(.92), -1)), (28.0, (0, Y(1.2), .6), 'o'), (31.1, (0, Y(1.24), .6)), (31.9, (0, -24, -8), 'i'))
+    R = K(t, (4.75, (0, 0, 0)), (5.5, (-6, 12, -2)), (6.4, (-2, 4, 0)), (7.5, (0, -5, 0)), (8.2, (-14, 0, 0)), (10.2, (-10, 0, 0)), (10.24, (-4, -9, 1), 'l'), (13.8, (-2, 7, 0)), (14.6, (-2, -6, 0)), (16.3, (-2, 5, 0)), (17.0, (-4, -4, 0)), (18.5, (0, 4, 0)), (19.2, (-3, 24, 1)), (20.9, (-3, 19, 1)), (21.4, (-3, 0, 0)), (22.6, (0, -5, 0)), (23.05, (0, 0, 0), 'l'), (25.2, (0, 0, 0)), (25.7, (-4, 9, 0)), (27.4, (-4, -6, 0)), (28.0, (-3, -6, 0), 'o'), (31.1, (0, 5, 0)), (31.9, (-50, 20, 0), 'i'))
+    S = K(t, (3.6, gs), (3.9, gs*1.03), (4.75, 5.2, 'e'), (5.8, 1.16, 'o'), (7.5, 1.16), (8.2, 1.0), (10.2, 1.0), (10.24, 1.1, 'l'), (14.4, 1.16), (16.3, 1.16), (17.0, 1.0), (18.5, 1.0), (19.2, 1.05), (20.9, 1.05), (21.4, 1.16), (23.0, 1.16), (23.05, .90, 'l'), (25.2, .90), (25.7, .92), (27.4, .92), (28.0, 1.2, 'o'), (31.1, 1.24), (31.9, .5, 'i'))
+    onph = lambda u, v, dz=1: (lambda q: (P[0]+q[0]*S, P[1]+q[1]*S, P[2]+dz))(on_screen(u, v))
+    put(phone, P, R, S, 4.74 <= t < 31.9); put(gate, P, R, S, 3.75 <= t < 4.76)
     # 4 the flower grows out of the year markers
     fs = K(t, (7.5, 1), (9.75, 1.06, 'l'), (10.28, 30, 'e')); tgt = petals[17][1]; go = K(t, (9.6, 0), (10.1, 1)); fr = K(t, (7.5, -26), (8.8, 0, 'o'), (10.3, 16, 'l')); a = math.radians(fr)
     hx, hy = tgt[0]*cos(a)-tgt[1]*sin(a), tgt[0]*sin(a)+tgt[1]*cos(a)
     put(flower, (-hx*fs*go, -1.6*(1-go)-hy*fs*go, K(t, (7.5, 1), (8.6, 3))), (K(t, (7.5, 0), (8.4, -24), (9.6, -8), (10.1, 0)), K(t, (7.5, 0), (8.4, -18), (9.7, 14), (10.1, 0)), fr), fs, 7.25 <= t < 10.26)
-    sx, sy = on_screen(.5, POS['slider']); N = len(petals)
+    N = len(petals)
     for i, (o, c, am) in enumerate(petals):
-        d = 7.25+.022*i; e = K(t, (d, 0), (d+.85, 1, 'o')); lift = K(t, (d, 0), (d+.35, 1), (d+.85, 0)); x0 = (i/(N-1)-.5)*4.4; b = -.24*K(t, (d+.5, 0), (d+1.1, 1))
-        o.location = (x0*(1-e)+c[0]*e, (sy-.5)*(1-e)+c[1]*e, .4*(1-e)+c[2]*e+1.8*lift); o.scale = (max(.02, .10+.90*e),)*3; o.rotation_euler = (sin(am)*b, -cos(am)*b, 0); g = K(t, (8.45+i*.038, 0), (8.62+i*.038, 1)); o.color = (g, g, g, 1); ANIM[o.name] = o
+        d = 7.25+.022*i; e = K(t, (d, 0), (d+.85, 1, 'o')); lift = K(t, (d, 0), (d+.35, 1), (d+.85, 0)); x0, y0, _ = onph(POS['wheel'][0], POS['wheel'][1]+(POS['wheel'][2]-POS['wheel'][1])*i/(N-1)) if t < 8.3 else (0, 0, 0); b = -.24*K(t, (d+.5, 0), (d+1.1, 1))
+        o.location = (x0*(1-e)+c[0]*e, (y0+1.6)*(1-e)+c[1]*e, .4*(1-e)+c[2]*e+1.8*lift); o.scale = (max(.02, .10+.90*e),)*3; o.rotation_euler = (sin(am)*b, -cos(am)*b, 0); g = K(t, (8.45+i*.038, 0), (8.62+i*.038, 1)); o.color = (g, g, g, 1); ANIM[o.name] = o
     put(core, None, None, K(t, (8.1, .01), (8.6, 1, 'b')), 8.1 <= t < 10.26)
     # 5 back through the years
     put(goldwall, (0, 0, K(t, (10.2, 16), (10.9, 40, 'i'))), (0, K(t, (10.2, 0), (10.9, 40)), 0), 1, 10.24 <= t < 10.9)
@@ -240,20 +242,22 @@ def state(t):
     for i, o in enumerate(bars):
         a = 2*pi*i/n-pi/2+w*1.2; h = (.35+4.0*LV[max(0, min(len(LV)-1, int(t*30)-abs(i-12)))]*(.45+.55*cos((i-12)/12*pi/2)))*K(t, (12.5+abs(i-12)*.02, 0), (12.9+abs(i-12)*.02, 1, 'b')); x, y = (i-12)*.36, -3.2; q = 2.1*(1-v)
         put(o, (x*(1-w)+cos(a)*q*w, y*(1-w)+(-3.4+sin(a)*q)*w, 2.6), (0, 0, w*math.degrees(a-pi/2)), (1, max(.02, h*(1-w)+.9*w*(1-v)), 1), 12.5 <= t < 14.42)
-    m = K(t, (16.0, 0), (16.45, 1)); SK.value = m; br = .10*lv*(1-m)+.05*sin(t*9)*(1-m)*(t > 14.5); px, py = on_screen(*POS['pill'])
-    put(mic, K(t, (14.15, (0, -3.4, 2.6)), (14.9, (0, -5.4, 3.4)), (15.9, (0, -5.4, 3.4)), (16.45, (0, -1.6, 7)), (16.75, (0, -1.4, 7)), (17.25, (px, -2.3+py*1.04, 2.0), 'i')), (0, K(t, (16.0, 0), (16.5, -24), (17.2, 30)), K(t, (16.4, 0), (16.7, 6), (17.1, 0))), K(t, (14.15, .05), (14.5, .74, 'b'), (15.9, .74), (16.45, 1.15), (16.75, 1.15), (17.25, .10, 'i'))*(1+br), 14.15 <= t < 17.25)
+    m = K(t, (16.0, 0), (16.45, 1)); SK.value = m; br = .10*lv*(1-m)+.05*sin(t*9)*(1-m)*(t > 14.5); px, py, pz = onph(*POS['pill'], 1.2)
+    put(mic, K(t, (14.15, (0, -3.4, 2.6)), (14.9, (0, -5.4, 3.4)), (15.9, (0, -5.4, 3.4)), (16.45, (0, -1.6, 7)), (16.75, (0, -1.4, 7)), (17.25, (px, py, pz), 'i')), (0, K(t, (16.0, 0), (16.5, -24), (17.2, 30)), K(t, (16.4, 0), (16.7, 6), (17.1, 0))), K(t, (14.15, .05), (14.5, .74, 'b'), (15.9, .74), (16.45, 1.15), (16.75, 1.15), (17.25, .10, 'i'))*(1+br), 14.15 <= t < 17.25)
+    put(heart_, None, None, K(t, (15.85, 1+.5*lv), (16.2, .01)), 14.3 <= t < 16.2)
     ORB[1].default_value = lin('#FFDFA6') if t < 15.9 else (*K(t, (15.9, lin('#FFDFA6')[:3]), (16.4, lin('#4F86FF')[:3])), 1); put(stand, None, None, K(t, (16.15, .01), (16.6, 1, 'b')), 16.15 <= t < 17.25)
     # 8 the pill gives three; then they lie down on the lines
     HL = POS['lines']
     for i, g in enumerate(pill):
-        y = 1.5-2.5*i; d = 18.6+.1*i; lx, lyy = on_screen(.5, HL[i]); hid = 22.05+.16*i
-        p = K(t, (18.45, (px, -2.1+py*1.05, 1.6)), (18.85, (px, -3.2, 5), 'o'), (d+.75, (2.35, y, 4), 'o'), (20.9, (2.25, y-.1, 4)), (21.45, (0, -2.1+lyy*1.04, 1.5)), (hid, (0, -2.1+lyy*1.04, 1.5)), (hid+.4, (9.5 if not AR else -9.5, -2.1+lyy*1.04, 3), 'i'))
-        put(g, p, K(t, (18.6, (0, 0, 0)), (d+.75, (-4, -14, 0)), (20.9, (-4, -10, 0)), (21.45, (0, 0, 0))), K(t, (18.45, (.3, .3, .3)), (18.85, (.9, .8, .8), 'o'), (20.9, (1, 1, 1)), (21.45, (.99, .48, .5))), 18.45 <= t < hid+.4)
+        y = 1.5-2.5*i; d = 18.6+.1*i; lx, lyy, _ = onph(.5, HL[i]); hid = 22.05+.16*i
+        p = K(t, (18.45, (px, py, pz)), (18.85, (px, -3.2, 5), 'o'), (d+.75, (2.0, y, 3.2), 'o'), (20.9, (1.9, y-.1, 3.2)), (21.45, (0, lyy, 1.5)), (hid, (0, lyy, 1.5)), (hid+.4, (9.5 if not AR else -9.5, lyy, 3), 'i'))
+        put(g, p, K(t, (18.6, (0, 0, 0)), (d+.75, (-4, -14, 0)), (20.9, (-4, -10, 0)), (21.45, (0, 0, 0))), K(t, (18.45, (.3, .3, .3)), (18.85, (.9, .8, .8), 'o'), (20.9, (.94, .94, .94)), (21.45, (1.16, .44, .5))), 18.45 <= t < hid+.4)
         q = K(t, (21.0, 1), (21.25, .0)); pill_l[i].scale = (max(.001, q*K(t, (d+.35, 0), (d+.75, 1, 'b'))),)*3; ANIM[pill_l[i].name] = pill_l[i]
     sw = (1 if not AR else -1); put(page, (sw*K(t, (22.62, 24), (23.02, 0, 'l'), (23.42, -26, 'l')), 0, 9), (0, sw*K(t, (22.62, -38), (23.02, 0), (23.42, 34)), 0), 1, 22.62 <= t < 23.42)
     # 10 five pages, one reader's choice
-    for i, g in enumerate(fans):
-        k = (-2, -1, 1, 2)[i]; u = K(t, (23.1+.05*abs(k), 0), (23.85+.05*abs(k), 1, 'b')); u *= K(t, (25.0, 1), (25.45, 0)); put(g, (k*2.5*u, -2.0-.45*k*k*u, .6-1.5*abs(k)), (0, 0, -k*8.5*u), .86, 23.02 <= t < 25.45)
+    for i, g in enumerate(fans[:4]):
+        k = (-2, -1, 1, 2)[i]; u = K(t, (23.1+.05*abs(k), 0), (23.85+.05*abs(k), 1, 'b')); u *= K(t, (25.0, 1), (25.45, 0)); put(g, (k*2.5*u, Y(.90)-.45*k*k*u, .6-1.5*abs(k)), (0, 0, -k*8.5*u), .90, 23.02 <= t < 25.45)
+    put(fans[4], K(t, (28.2, (11 if not AR else -11, -6.5, -4)), (29.0, (3.9 if not AR else -3.9, -5.6, -5), 'o'), (31.0, (3.7 if not AR else -3.7, -5.6, -5)), (31.7, (13 if not AR else -13, -12, -6), 'i')), (0, -16 if not AR else 16, -5 if not AR else 5), 1.15, 28.2 <= t < 31.7)
     for i, o in enumerate(beads):
         d = 23.75+.05*i; x = (i-3.5)*1.13; put(o, K(t, (d, (x, -11, 6)), (d+.5, (x, -6.0, 6), 'b'), (24.95, (x, -6.0, 6)), (25.4, (-1.45, -5.0, 6))), (0, 0, 0), K(t, (25.1, 1), (25.45, .9)), d <= t < 25.42)
     lit = K(t, (26.62, 0), (26.9, 1)); put(switch, (0, -5.0, 5.2), (K(t, (25.3, -40), (25.8, -4)), K(t, (25.3, 30), (27.3, -4)), 0), K(t, (25.25, .05), (25.65, 1, 'b'), (27.5, 1), (27.9, .01, 'i')), 25.25 <= t < 27.9); TRACK[1].default_value = (*K(t, (26.6, lin('#F3ECE2')[:3]), (26.95, lin('#3D74F2')[:3])), 1)
@@ -265,27 +269,25 @@ def state(t):
     # 13 nothing to pay
     spin = K(t, (31.7, 50), (32.5, -14, 'o'), (33.5, 10)); z2 = K(t, (33.5, 0), (34.15, 1))
     put(zero, (ZX*(1-z2), ZY*(1-z2)+(-1.9)*z2, 2.2*z2), (K(t, (33.5, 0), (33.85, 62), (34.2, 0)), spin*(1-z2), 0), (K(t, (31.72, .9), (32.2, 1, 'b'))*(1-z2)+.46*z2, K(t, (31.72, .9), (32.2, 1, 'b'))*(1-z2)+.305*z2, K(t, (31.72, .25), (32.2, 1, 'b'))*(1-z2)+.3*z2), 31.72 <= t < 34.25)
-    put(dollar, K(t, (31.95, (-3.1, 9, 3)), (32.45, (-2.75, .2, 0), 'b'), (33.5, (-2.75, .2, 0)), (34.0, (-12, .4, -3), 'i')), (0, K(t, (31.95, -60), (32.6, 14, 'o'), (33.5, -6)), 0), 1, 31.95 <= t < 34.0)
+    put(dollar, K(t, (31.95, (-3.1, 9, 3)), (32.45, (-3.05, .2, 0), 'b'), (33.5, (-3.05, .2, 0)), (34.0, (-12, .4, -3), 'i')), (0, K(t, (31.95, -60), (32.6, 14, 'o'), (33.5, -6)), 0), 1, 31.95 <= t < 34.0)
     # 14 the invitation
     ez = K(t, (33.7, (0, -18, -2)), (34.3, (0, -1.0, 0), 'o'), (35.1, (0, -1.0, 0)), (35.55, (0, -19, -4), 'i')); put(env, ez, (K(t, (33.7, -40), (34.35, -6, 'o')), K(t, (33.7, 0), (34.9, 5)), 0), 1, 33.7 <= t < 35.55)
     fo = K(t, (34.55, 0), (34.98, -176)); put(flap, None, (fo, 0, 0))
     for x in kin(flap): x.hide_render = not 33.7 <= t < 35.55
     put(seal, K(t, (34.1, (0, -1.9, .55)), (34.42, (0, -1.9, .55)), (34.75, (0, 1.5, 7)), (35.15, (0, 9, 26), 'i')), (K(t, (34.42, -6), (34.75, 20), (35.1, 60)), K(t, (34.42, 5), (35.1, 200, 'i')), 0), 1, 34.15 <= t < 35.15)
-    put(card, K(t, (34.72, (0, -1.1, .15)), (35.15, (0, 3.2, .4)), (35.45, (0, -.4, 4))), (K(t, (34.9, -6), (35.45, 0)), 0, 0), K(t, (35.15, 1), (35.5, 1.05)), 33.7 <= t < 35.42)
+    put(card, K(t, (34.72, (0, -1.1, .15)), (35.15, (0, 3.2, .4)), (35.45, (0, -.4, 4))), (K(t, (34.9, -6), (35.45, 0)), K(t, (34.9, 5), (35.45, 0)), 0), K(t, (35.15, 1), (35.5, 1.05)), 34.74 <= t < 35.42)
     on = 35.34 <= t < 37.25; put(cal, K(t, (35.34, (0, -.4, 3.6)), (35.8, (0, -.5, 0)), (36.75, (0, -.5, 0)), (37.25, (0, 1, -16), 'i')), (K(t, (35.34, 0), (35.8, -9), (36.75, -5)), K(t, (35.34, 0), (35.8, 15), (36.7, -7), (37.2, 0)), 0), K(t, (35.34, .9), (35.7, 1, 'b')), on)
     for i, g in enumerate(leaves):
         d = (35.62, 35.80, 35.98, 36.18, 99)[i]; u = K(t, (d, 0), (d+(.34 if i < 3 else .42), -345)); put(g, None, (u, 0, 0))
         for x in kin(g): x.hide_render = not (on and (i == 4 or t < d+.42) and (i < 2 or t > (35.62, 35.8, 35.98)[i-2]))
     # 15 the seventh
-    put(seven, (0, K(t, (36.85, -.9), (37.6, 1.0, 'o')), K(t, (36.85, 1.2), (37.15, 7), (37.9, 0, 'o'))), (K(t, (36.85, -8), (37.9, -3)), K(t, (36.85, -40), (37.9, 12, 'o'), (43, -12, 'l')), 0), K(t, (36.85, .25), (37.7, .80, 'o')), 36.85 <= t)
-    put(end, (0, K(t, (38.2, -10), (38.8, -6.55, 'o')), 1), (0, K(t, (38.2, -70), (39.0, 0, 'o')), 0), .62, 38.2 <= t)
+    put(seven, (0, K(t, (36.85, -.9), (37.6, 4.35, 'o')), K(t, (36.85, 1.2), (37.15, 7), (37.9, 0, 'o'))), (K(t, (36.85, -8), (37.9, -3)), K(t, (36.85, -40), (37.9, 12, 'o'), (43, -12, 'l')), 0), K(t, (36.85, .25), (37.7, .66, 'o')), 36.85 <= t)
+    put(end, (0, K(t, (40.4, -12), (41.0, -4.75, 'o')), 1), (0, K(t, (40.4, -70), (41.2, 0, 'o')), 0), .56, 40.4 <= t)
 
 # ---------------------------------------------------------------- draw
 sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SPP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
 cy.max_bounces = 12; cy.transmission_bounces = 12; cy.glossy_bounces = 4; cy.diffuse_bounces = 1; cy.transparent_max_bounces = 16; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 6; cy.blur_glossy = .5
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920; sc.render.resolution_percentage = SCALE; sc.render.fps = FPS; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 96
-try: sc.view_settings.look = 'Medium High Contrast'
-except Exception: pass
 os.makedirs('out', exist_ok=True)
 def still(n):
     p = scr(n)
